@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leggio Scaletta</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leggio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#151925">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<script src="pdf.min.js"></script>
+<script src="pdf.worker.min.js"></script>
+<style>
+/* Layout: a single working column of three real steps (spartiti → scaletta → controllo), then a full-screen black stage for reading. */
+:root {
+  --bg: #eef0f5;
+  --surface: #ffffff;
+  --line: #d9dce6;
+  --ink: #151925;
+  --muted: #5b6275;
+  --accent: #2e45cf;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3e7fb;
+  --ok: #1d7a46;   --ok-soft: #dcf1e4;
+  --warn: #8a5a00; --warn-soft: #fbeccb;
+  --bad: #b3261e;  --bad-soft: #f9dedb;
+  --dup: #6b3fb8;  --dup-soft: #ece3fa;
+  --display: "Avenir Next", "Avenir", system-ui, sans-serif;
+  --body: -apple-system, "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f121a; --surface: #181c27; --line: #2a3040; --ink: #e8eaf1; --muted: #9aa1b4;
+  --accent: #8d9cff; --accent-ink: #0f121a; --accent-soft: #232a4a;
+  --ok: #6fd39a; --ok-soft: #173326; --warn: #f0bf5a; --warn-soft: #3a2d10; --bad: #ff8f86; --bad-soft: #3d1a18; --dup: #c6a6ff; --dup-soft: #2c2140;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f121a; --surface: #181c27; --line: #2a3040; --ink: #e8eaf1; --muted: #9aa1b4;
+  --accent: #8d9cff; --accent-ink: #0f121a; --accent-soft: #232a4a;
+  --ok: #6fd39a; --ok-soft: #173326; --warn: #f0bf5a; --warn-soft: #3a2d10; --bad: #ff8f86; --bad-soft: #3d1a18; --dup: #c6a6ff; --dup-soft: #2c2140;
+  color-scheme: dark; }
+
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 780px; margin: 0 auto; padding-block: 28px 120px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 22px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 2.1rem; letter-spacing: -0.02em; margin: 0; line-height: 1.1; text-wrap: balance; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 60ch; }
+section.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.step-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.step-num { font-family: var(--display); font-weight: 800; color: var(--accent); font-size: 1.05rem; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 1.3rem; margin: 0; }
+.step-head .meta { margin-left: auto; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.hint { color: var(--muted); font-size: .9rem; margin: 0; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+button, .btn { font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 10px 16px; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, .btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.big { font-size: 1.15rem; padding: 14px 26px; min-height: 56px; }
+.ghost { background: transparent; }
+.danger { color: var(--bad); }
+button:disabled { opacity: .45; cursor: default; }
+.btn input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+textarea { width: 100%; box-sizing: border-box; min-height: 220px; font: inherit; font-size: 15px; line-height: 1.45; padding: 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; }
+input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; box-sizing: border-box; }
+.notice { padding: 10px 14px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: .92rem; }
+.lib-list { display: grid; gap: 2px; max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+.lib-item { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; min-width: 0; }
+.lib-item:nth-child(odd) { background: var(--bg); }
+.lib-item .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lib-item .p { color: var(--muted); font-size: .85rem; }
+.lib-item button { min-height: 34px; padding: 4px 10px; font-size: .85rem; }
+.empty { text-align: center; padding: 22px 12px; color: var(--muted); border: 1.5px dashed var(--line); border-radius: 10px; }
+
+.summary { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { font-size: .82rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.note { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.matches { display: grid; gap: 8px; }
+.sep { font-family: var(--display); font-weight: 600; font-size: 1.05rem; padding: 10px 2px 2px; border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; }
+.m { display: grid; grid-template-columns: 2.2em 1fr; gap: 4px 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); border-left-width: 5px; min-width: 0; }
+.m.ok { border-left-color: var(--ok); }
+.m.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 45%, transparent); }
+.m.dup { border-left-color: var(--dup); background: color-mix(in srgb, var(--dup-soft) 55%, transparent); }
+.chip.dup { background: var(--dup-soft); color: var(--dup); }
+.dupinfo { font-size: .88rem; color: var(--dup); display: grid; gap: 2px; }
+.dupinfo b { font-weight: 600; }
+.m.bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad-soft) 45%, transparent); }
+.m .n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; padding-top: 2px; }
+.m .body { display: grid; gap: 6px; min-width: 0; }
+.m .q { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-weight: 600; }
+.m select { font: inherit; width: 100%; min-height: 42px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.startbar { position: sticky; bottom: 0; padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--bg) 70%, transparent);
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* Reader: always a dark stage, independent of theme */
+#reader { position: fixed; inset: 0; z-index: 100; background: #000; color: #f2f2f2; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#stage canvas { display: block; background: #fff; box-shadow: 0 0 0 1px #222; }
+#reader.night #stage canvas { filter: invert(1) hue-rotate(180deg); }
+.slide { text-align: center; padding: 24px; max-width: 80vw; }
+.slide .k { text-transform: uppercase; letter-spacing: .14em; font-size: .85rem; color: #9aa; }
+.slide .big { font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 7vw, 4.5rem); line-height: 1.05; margin-top: 10px; display: block; }
+.slide .sub { color: #bbb; margin-top: 14px; font-size: 1.1rem; }
+#hud { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px max(12px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; gap: 12px;
+  font-size: .8rem; color: rgba(255,255,255,.55); pointer-events: none; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+#reader.nohud #hud { opacity: 0; }
+#menuBtn { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); z-index: 3; height: 48px; min-height: 48px; padding: 0 14px; justify-content: center;
+  background: rgba(30,32,40,.82); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; font-size: 1rem; opacity: .75; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+#menu { position: absolute; top: 0; right: 0; bottom: 0; width: min(380px, 92vw); z-index: 4; background: #15171d; border-left: 1px solid #2c2f38;
+  padding: calc(72px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+#menu h3 { font-family: var(--display); margin: 0; font-size: 1.2rem; }
+#menu .row button { background: #23262f; color: #fff; border-color: #333744; }
+#menu .row button.on { background: #f2f2f2; color: #000; }
+#songList { flex: 1; overflow: auto; display: grid; align-content: start; gap: 2px; }
+#songList button { justify-content: flex-start; text-align: left; background: transparent; color: #ddd; border: 0; border-radius: 8px; min-height: 40px; font-weight: 500; }
+#songList button.cur { background: #2b3150; color: #fff; }
+#songList .ssep { color: #8a8f9c; font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; padding: 10px 8px 2px; }
+#songList .missing { color: #ff9b93; }
+.pick { display: flex; gap: 8px; min-width: 0; }
+.pick select { flex: 1; min-width: 0; }
+.pick button { min-height: 42px; padding: 6px 14px; }
+.m .raw.link { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+#preview { position: fixed; inset: 0; z-index: 90; background: rgba(8, 10, 16, .62); display: flex; justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+.pv-panel { width: 100%; max-width: 900px; background: var(--surface); color: var(--ink); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.pv-head { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.pv-head > div { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.pv-k { font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; }
+.pv-title { font-family: var(--display); font-weight: 800; font-size: 1.6rem; line-height: 1.1; overflow-wrap: anywhere; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pv-file { color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+.pv-file b { color: var(--ink); font-weight: 600; }
+#pvPages { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: var(--bg); padding: 14px; display: grid; gap: 14px; justify-items: center; align-content: start; }
+#pvPages canvas { background: #fff; max-width: 100%; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+#pvPages .hint { padding: 30px; }
+#loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #aaa; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 520px) { h1 { font-size: 1.7rem; } }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="app">
+  <header>
+    <h1>Leggio Scaletta</h1>
+    <p class="lede">Carica gli spartiti, incolla la scaletta, controlla gli abbinamenti e suona: un tocco a destra va avanti, a sinistra torna indietro.</p>
+  </header>
+
+  <div id="storageWarn" class="notice" hidden></div>
+
+  <section class="step" aria-labelledby="h-lib">
+    <div class="step-head"><span class="step-num">1</span><h2 id="h-lib">Spartiti</h2><span class="meta" id="libCount">0 PDF</span></div>
+    <p class="hint">Tocca «Aggiungi PDF», scegli i file dall'app File (puoi selezionarne molti insieme con «Seleziona»). Restano salvati su questo iPad.</p>
+    <div class="row">
+      <label class="btn primary" for="fileInput">＋ Aggiungi PDF<input id="fileInput" type="file" accept="application/pdf,.pdf" multiple></label>
+      <input type="search" id="libFilter" placeholder="Cerca nella libreria" aria-label="Cerca nella libreria" style="flex:1;min-width:160px">
+    </div>
+    <div id="libList"></div>
+    <div class="row" id="libTools" hidden>
+      <button class="ghost danger" id="clearLib">Svuota libreria</button>
+      <span id="clearConfirm" hidden>Eliminare tutti i PDF? <button class="danger" id="clearYes">Sì, elimina</button> <button class="ghost" id="clearNo">Annulla</button></span>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="h-set">
+    <div class="step-head"><span class="step-num">2</span><h2 id="h-set">Scaletta</h2></div>
+    <p class="hint">Incolla la scaletta così com'è. Numeri, note tra parentesi come «( Baritono )» e righe tipo «2 set» vengono riconosciuti.</p>
+    <textarea id="setText" aria-label="Scaletta" spellcheck="false"></textarea>
+    <div class="row">
+      <label for="pref" class="hint" style="margin:0">Strumento preferito</label>
+      <input type="text" id="pref" placeholder="es. tromba" style="width:160px">
+      <span class="hint">Se lo stesso brano c'è per più strumenti, sceglie questo.</span>
+    </div>
+    <div class="row"><button class="primary" id="matchBtn">Abbina i brani</button></div>
+  </section>
+
+  <section class="step" aria-labelledby="h-chk">
+    <div class="step-head"><span class="step-num">3</span><h2 id="h-chk">Controlla</h2></div>
+    <div class="summary" id="summary"></div>
+    <div class="matches" id="matches"><div class="empty">Gli abbinamenti appariranno qui dopo aver caricato gli spartiti e premuto «Abbina i brani».</div></div>
+  </section>
+
+  <div class="startbar">
+    <button class="primary big" id="startBtn" disabled>▶ Inizia concerto</button>
+    <span class="hint" id="startHint"></span>
+  </div>
+</div>
+
+<div id="preview" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+  <div class="pv-panel">
+    <div class="pv-head">
+      <div><span class="pv-k" id="pvK"></span><span class="pv-title" id="pvTitle"></span><span class="pv-file" id="pvFile"></span></div>
+      <button id="pvClose">Chiudi ✕</button>
+    </div>
+    <div id="pvPages"></div>
+  </div>
+</div>
+
+<div id="reader" hidden>
+  <div id="stage"></div>
+  <div id="loading" hidden>Preparo gli spartiti…</div>
+  <div id="hud"><span id="hudL"></span><span id="hudR"></span></div>
+  <button id="menuBtn" aria-label="Apri la scaletta">☰ Scaletta</button>
+  <div id="menu" hidden>
+    <div class="row" style="justify-content:space-between"><h3>Scaletta</h3><button id="closeMenu" style="background:#23262f;color:#fff;border-color:#333744">Chiudi ✕</button></div>
+    <div class="row">
+      <button id="nightBtn">Notte</button>
+      <button id="hudBtn" class="on">Info in basso</button>
+      <button id="fsBtn">Schermo intero</button>
+    </div>
+    <div id="songList"></div>
+    <button id="exitBtn" style="background:#3a1f1f;color:#fff;border-color:#5a2a2a">Esci dalla lettura</button>
+  </div>
+</div>
+
+<script>
+/*MATCH-START*/
+const NOISE = new Set(['tromba','trombe','tpt','trp','trumpet','trumpets','trombone','tromboni','tbn','sax','sassofono','sassofoni','tenore','tenor','contralto','alto','baritono','bari','baritone','soprano',
+  'sib','bb','mib','eb','fiati','fiato','horns','horn','chitarra','chitarre','guitar','gtr','basso','bass','piano','pianoforte','tastiere','keys','keyboard','voce','voci','vocal','vocals','vox',
+  'batteria','drums','parte','parti','part','parts','score','partitura','clarinetto','clarinet','flauto','flute','ritmica','rhythm','lead','sheet','leadsheet','1st','2nd','3rd','prima','seconda','terza','strumentale',
+  'concert','pdf','copia','copy','finale','def','new','nuovo','v1','v2','v3','rev']);
+const NOISE_NUM = new Set(['1','2','3','4','i','ii','iii','iv']);
+const JOIN = new Set(['and','in','per','for']);
+const STOP = new Set(['the','a','an','and','of','to','in','on','me','my','you','i','is','it','im','dont','il','la','lo','le','di','e','un','una']);
+
+function norm(s) {
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, ' and ').replace(/['\u2019`\u00b4\u2018]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function canonTok(t) { return (t === 'n' || t === 'e' || t === 'und' || t === 'y') ? 'and' : t; }
+function tokens(s) { return norm(s).split(' ').filter(Boolean).map(canonTok); }
+
+// File name → { title, part, toks }
+function parseFileName(name) {
+  let base = name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  base = base.replace(/^\d{1,3}\s*[-.)]\s*(?=[A-Za-z])/, '');
+  const words = base.split(' ');
+  // strip trailing instrument/part words
+  let end = words.length, strippedWord = false;
+  // "... in SIb", "... in Do", "... in C"
+  if (end > 3 && /^(in|en)$/i.test(words[end - 2]) && /^(si\s*b|sib|mib|do|fa|re|c|f|bb|eb|b)$/i.test(norm(words[end - 1]))) { end -= 2; strippedWord = true; }
+  while (end > 1) {
+    const w = norm(words[end - 1]).replace(/\s/g, '');
+    if (w === '' ) { end--; continue; }
+    if (NOISE.has(w)) { strippedWord = true; end--; continue; }
+    if (NOISE_NUM.has(w) && !strippedWord) { end--; continue; }
+    if (JOIN.has(canonTok(w)) && strippedWord) { end--; continue; }
+    break;
+  }
+  let title = words.slice(0, end).join(' ').replace(/[\s\-–—:,]+$/, '').trim();
+  let part = words.slice(end).join(' ').replace(/^[\s\-–—:,]+/, '').trim();
+  if (!title) { title = base; part = ''; }
+  return { title, part, toks: tokens(title) };
+}
+
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = new Array(n + 1), cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + c);
+    }
+    [prev, cur] = [cur, prev];
+  }
+  return prev[n];
+}
+function sim(a, b) { const L = Math.max(a.length, b.length); return L ? 1 - lev(a, b) / L : 1; }
+function tokSim(t, u) {
+  if (t === u) return 1;
+  let s = sim(t, u);
+  if (Math.min(t.length, u.length) >= 3 && (u.startsWith(t) || t.startsWith(u))) s = Math.max(s, 0.85);
+  return s;
+}
+function cov(a, b) {
+  if (!a.length || !b.length) return 0;
+  let tot = 0, wsum = 0;
+  for (const t of a) {
+    const w = STOP.has(t) ? 0.35 : 1;
+    let best = 0; for (const u of b) best = Math.max(best, tokSim(t, u));
+    tot += w * best; wsum += w;
+  }
+  return tot / wsum;
+}
+function scoreMatch(qt, ft) {
+  const qc = qt.join(''), fc = ft.join('');
+  if (!qc || !fc) return 0;
+  const whole = sim(qc, fc);
+  let pref = 0;
+  if (qc.length >= 5 && fc.length > qc.length) pref = sim(qc, fc.slice(0, qc.length)) * (0.8 + 0.2 * qc.length / fc.length);
+  const tok = 0.65 * cov(qt, ft) + 0.35 * cov(ft, qt);
+  return Math.max(whole, pref, tok);
+}
+
+// Setlist text → rows
+const SEP_RE = /^(\d+\s*[°ºª]?\s*(set|tempo|parte)|(primo|secondo|terzo|quarto|first|second|third)\s+(set|tempo)|(set|tempo|parte)\s*\d+|intervallo|pausa|break|bis|encore)\s*:?$/i;
+function parseSetlist(text) {
+  text = text.replace(/\)\s*(\d{1,2}\s*[.)]\s)/g, ')\n$1');
+  const rows = [];
+  for (let line of text.split(/\r?\n/)) {
+    line = line.trim();
+    if (!line) continue;
+    const stripped = line.replace(/^\d{1,3}\s*(?:[.)]|-\s)\s*/, '').trim();
+    if (!/[a-z0-9]/i.test(stripped)) continue;
+    if (SEP_RE.test(stripped)) { rows.push({ type: 'sep', label: stripped }); continue; }
+    const notes = [];
+    let title = stripped.replace(/[(\[]([^)\]]*)[)\]]?/g, (_, n) => { if (n.trim()) notes.push(n.trim()); return ' '; }).replace(/\s+/g, ' ').trim();
+    if (!title) { title = stripped; }
+    rows.push({ type: 'song', raw: title, notes, toks: tokens(title) });
+  }
+  return rows;
+}
+
+function rankFiles(qt, files, pref) {
+  const prefToks = pref ? tokens(pref) : [];
+  return files.map(f => {
+    let s = scoreMatch(qt, f.toks);
+    if (prefToks.length) {
+      const pt = tokens(f.part || f.name);
+      if (prefToks.every(p => pt.some(t => tokSim(p, t) >= 0.85))) s += 0.04;
+    }
+    return { f, s };
+  }).sort((a, b) => b.s - a.s);
+}
+/*MATCH-END*/
+
+// ---------- storage ----------
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('leggio.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('leggio.' + k, JSON.stringify(v)); } catch {} }
+};
+let db = null;
+function openDB() {
+  return new Promise((res) => {
+    try {
+      const r = indexedDB.open('leggio-scaletta', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('pdfs', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+      r.onblocked = () => res(null);
+    } catch { res(null); }
+  });
+}
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    if (!db) return res(null);
+    try {
+      const tx = db.transaction('pdfs', mode); const st = tx.objectStore('pdfs');
+      const out = fn(st);
+      tx.oncomplete = () => res(out && 'result' in out ? out.result : null);
+      tx.onerror = () => rej(tx.error);
+    } catch (e) { rej(e); }
+  });
+}
+
+// ---------- state ----------
+let library = [];   // {id, name, size, blob, title, part, toks}
+let rows = [];      // parsed setlist with .fileId, .score, .ranked, .manual
+const $ = (id) => document.getElementById(id);
+const DEFAULT_SET = `1. Be steady ( Baritono )
+2. All right ok you win
+3. Rock right
+4. Im beginning to see the light
+5. Blu moon
+6. Nessuno
+7. Hide&Seek
+8. Fine brown frame
+9. Ac cent tchu ate the positive
+10. Silent George
+11. How come
+12. Good rockin daddy
+
+2 set
+
+1. Taint what you do
+2. Dont clap on one ( Baritono )
+3. Why dont you do right
+4. Completely
+5. Shucks baby
+6. Love or leave me
+7. Back to black
+8. As long as im moving
+9. Side by side
+10. I like pie a like cake
+11. Them there eyes
+12. Shes got ( FINALE presentazione band )13.  5-10-15 hours ( BIS )`;
+
+function enrich(rec) { const p = parseFileName(rec.name); return Object.assign(rec, p); }
+
+async function init() {
+  $('setText').value = LS.get('text', DEFAULT_SET);
+  $('pref').value = LS.get('pref', '');
+  db = await openDB();
+  if (!db) {
+    showWarn('Questo browser non permette di salvare i PDF: dovrai ricaricarli ogni volta che apri la pagina.');
+  } else {
+    try {
+      const all = await idb('readonly', st => st.getAll());
+      library = (all || []).map(enrich);
+      try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+    } catch { showWarn('Non riesco a leggere i PDF salvati. Ricaricali con «Aggiungi PDF».'); }
+  }
+  renderLib();
+  if (library.length) runMatch();
+}
+function showWarn(t) { const w = $('storageWarn'); w.textContent = t; w.hidden = false; }
+
+$('fileInput').addEventListener('change', async (e) => {
+  const files = [...e.target.files].filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+  e.target.value = '';
+  if (!files.length) return;
+  for (const f of files) {
+    const existing = library.find(x => x.name === f.name);
+    const id = existing ? existing.id : (Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+    // copy into an in-memory Blob so it survives after the picker closes
+    let data;
+    try { data = await readBytes(f); } catch { showWarn('Non riesco a leggere «' + f.name + '». Riprova ad aggiungerlo.'); continue; }
+    const rec = enrich({ id, name: f.name, size: f.size, added: Date.now(), data });
+    if (existing) library[library.indexOf(existing)] = rec; else library.push(rec);
+    docCache.delete(id);
+    try { await idb('readwrite', st => st.put({ id, name: rec.name, size: rec.size, added: rec.added, data })); }
+    catch { showWarn('Non sono riuscito a salvare alcuni PDF su questo iPad: funzionano finché la pagina resta aperta.'); }
+  }
+  renderLib();
+  runMatch();
+});
+
+function renderLib() {
+  library.sort((a, b) => a.title.localeCompare(b.title, 'it', { sensitivity: 'base' }));
+  $('libCount').textContent = library.length + (library.length === 1 ? ' PDF' : ' PDF');
+  $('libTools').hidden = !library.length;
+  const box = $('libList');
+  if (!library.length) { box.innerHTML = '<div class="empty">Nessuno spartito ancora. Aggiungi i PDF dei brani: servono una volta sola.</div>'; return; }
+  const q = norm($('libFilter').value);
+  const items = library.filter(f => !q || norm(f.name).includes(q));
+  box.innerHTML = '';
+  const list = document.createElement('div'); list.className = 'lib-list';
+  for (const f of items) {
+    const it = document.createElement('div'); it.className = 'lib-item';
+    it.innerHTML = `<span class="t"></span><span class="p"></span><button class="ghost danger" aria-label="Elimina">Elimina</button>`;
+    it.querySelector('.t').textContent = f.title;
+    it.querySelector('.p').textContent = f.part;
+    it.querySelector('button').onclick = async () => {
+      library = library.filter(x => x !== f); docCache.delete(f.id);
+      try { await idb('readwrite', st => st.delete(f.id)); } catch {}
+      renderLib(); runMatch();
+    };
+    list.appendChild(it);
+  }
+  if (!items.length) list.innerHTML = '<div class="hint" style="padding:8px">Nessun file corrisponde alla ricerca.</div>';
+  box.appendChild(list);
+}
+$('libFilter').addEventListener('input', renderLib);
+$('clearLib').onclick = () => { $('clearConfirm').hidden = false; $('clearLib').hidden = true; };
+$('clearNo').onclick = () => { $('clearConfirm').hidden = true; $('clearLib').hidden = false; };
+$('clearYes').onclick = async () => {
+  try { await idb('readwrite', st => st.clear()); } catch {}
+  library = []; docCache.clear(); $('clearNo').onclick(); renderLib(); runMatch();
+};
+
+// ---------- matching ----------
+const OK = 0.8, WARN = 0.58;
+function runMatch() {
+  const text = $('setText').value; LS.set('text', text);
+  const pref = $('pref').value.trim(); LS.set('pref', pref);
+  const overrides = LS.get('overrides', {});
+  rows = parseSetlist(text);
+  for (const r of rows) {
+    if (r.type !== 'song') continue;
+    r.ranked = rankFiles(r.toks, library, pref);
+    const key = norm(r.raw);
+    const ov = overrides[key];
+    r.rivals = [];
+    if (ov !== undefined) {
+      const f = ov === '' ? null : library.find(x => x.name === ov);
+      if (ov === '' || f) { r.fileId = f ? f.id : null; r.manual = true; r.score = f ? 1 : 0; continue; }
+    }
+    const best = r.ranked[0];
+    r.manual = false;
+    r.score = best ? best.s : 0;
+    r.fileId = best && best.s >= WARN - 0.08 ? best.f.id : null;
+    // other files almost as similar as the best one → ambiguous
+    if (r.fileId) r.rivals = r.ranked.slice(1).filter(x => x.s >= WARN && best.s - x.s < 0.03).map(x => x.f);
+  }
+  renderMatches();
+}
+$('matchBtn').onclick = runMatch;
+$('pref').addEventListener('change', runMatch);
+
+function status(r) {
+  if (!r.fileId) return 'bad';
+  if (!r.manual && r.rivals && r.rivals.length) return 'dup';
+  if (r.manual || r.score >= OK) return 'ok';
+  return 'warn';
+}
+function renderMatches() {
+  const box = $('matches'); box.innerHTML = '';
+  const songs = rows.filter(r => r.type === 'song');
+  if (!songs.length || !library.length) {
+    box.innerHTML = `<div class="empty">${!library.length ? 'Aggiungi prima gli spartiti (passo 1).' : 'La scaletta è vuota: incollala nel passo 2.'}</div>`;
+    $('summary').innerHTML = ''; updateStart(); return;
+  }
+  let n = 0, setNo = 1;
+  const multiSet = rows.some(r => r.type === 'sep');
+  if (multiSet && rows[0].type !== 'sep') {
+    const h = document.createElement('div'); h.className = 'sep'; h.innerHTML = '<span>1° set</span>'; box.appendChild(h);
+  }
+  const allSorted = [...library].sort((a, b) => a.title.localeCompare(b.title, 'it', { sensitivity: 'base' }));
+  rows.forEach((r, i) => {
+    if (r.type === 'sep') {
+      n = 0; setNo++;
+      const h = document.createElement('div'); h.className = 'sep'; h.innerHTML = '<span></span>'; h.firstChild.textContent = r.label; box.appendChild(h); return;
+    }
+    n++;
+    const st = status(r);
+    const el = document.createElement('div'); el.className = 'm ' + st;
+    el.innerHTML = `<div class="n">${n}</div><div class="body"><div class="q"><span class="raw"></span></div><div class="pick"><select aria-label="Spartito per il brano ${n}"></select><button class="ghost pv-btn">Vedi</button></div></div>`;
+    el.querySelector('.raw').textContent = r.raw;
+    const q = el.querySelector('.q');
+    for (const nt of r.notes) { const c = document.createElement('span'); c.className = 'chip note'; c.textContent = nt; q.appendChild(c); }
+    const chip = document.createElement('span'); chip.className = 'chip ' + st;
+    chip.textContent = st === 'ok' ? (r.manual ? 'Scelto da te' : 'Sicuro') : st === 'warn' ? 'Da controllare' : st === 'dup' ? `File doppi (${r.rivals.length + 1})` : 'Non trovato';
+    q.appendChild(chip);
+    const sel = el.querySelector('select');
+    const none = new Option('— nessuno spartito —', ''); sel.add(none);
+    const g1 = document.createElement('optgroup'); g1.label = 'Più simili';
+    const top = r.ranked.slice(0, 6).filter(x => x.s > 0.3);
+    for (const { f, s } of top) g1.appendChild(new Option(`${f.title}${f.part ? ' · ' + f.part : ''}  (${Math.round(Math.min(s, 1) * 100)}%)`, f.id));
+    if (top.length) sel.appendChild(g1);
+    const g2 = document.createElement('optgroup'); g2.label = 'Tutti gli spartiti';
+    for (const f of allSorted) g2.appendChild(new Option(`${f.title}${f.part ? ' · ' + f.part : ''}`, f.id));
+    sel.appendChild(g2);
+    sel.value = r.fileId || '';
+    sel.onchange = () => {
+      const ov = LS.get('overrides', {});
+      const f = library.find(x => x.id === sel.value);
+      ov[norm(r.raw)] = f ? f.name : '';
+      LS.set('overrides', ov);
+      r.fileId = f ? f.id : null; r.manual = true; r.score = f ? 1 : 0;
+      renderMatches();
+    };
+    if (st === 'dup') {
+      const info = document.createElement('div'); info.className = 'dupinfo';
+      const fl = (f) => f.title + (f.part ? ' · ' + f.part : '') + '  (' + f.name + ')';
+      const chosen = library.find(x => x.id === r.fileId);
+      info.innerHTML = '<span>Ci sono più file quasi uguali per questo brano. Ho scelto il primo: controlla o scegline un altro dal menu.</span>';
+      for (const f of [chosen, ...r.rivals]) { const d = document.createElement('span'); d.textContent = (f === chosen ? '✓ ' : '• ') + fl(f); if (f === chosen) d.style.fontWeight = '600'; info.appendChild(d); }
+      el.querySelector('.body').appendChild(info);
+    }
+    const pvb = el.querySelector('.pv-btn');
+    pvb.disabled = !r.fileId;
+    const num = n;
+    pvb.onclick = () => openPreview(r, num);
+    if (r.fileId) { const raw = el.querySelector('.raw'); raw.classList.add('link'); raw.onclick = () => openPreview(r, num); }
+    box.appendChild(el);
+  });
+  const c = { ok: 0, warn: 0, dup: 0, bad: 0 }; songs.forEach(r => c[status(r)]++);
+  $('summary').innerHTML = `<span class="chip note">${songs.length} brani</span>` +
+    (c.ok ? `<span class="chip ok">${c.ok} sicuri</span>` : '') +
+    (c.warn ? `<span class="chip warn">${c.warn} da controllare</span>` : '') +
+    (c.dup ? `<span class="chip dup">${c.dup} con file doppi</span>` : '') +
+    (c.bad ? `<span class="chip bad">${c.bad} senza spartito</span>` : '');
+  updateStart();
+}
+function updateStart() {
+  const songs = rows.filter(r => r.type === 'song');
+  const withFile = songs.filter(r => r.fileId).length;
+  $('startBtn').disabled = !withFile;
+  const warn = songs.filter(r => status(r) === 'warn').length;
+  const dup = songs.filter(r => status(r) === 'dup').length;
+  const parts = [];
+  if (warn) parts.push(`${warn} ${warn === 1 ? 'brano' : 'brani'} in giallo`);
+  if (dup) parts.push(`${dup} ${dup === 1 ? 'brano' : 'brani'} in viola (file doppi)`);
+  $('startHint').textContent = !withFile ? '' : parts.length ? `Prima di iniziare controlla: ${parts.join(' e ')}.` : 'Tutto pronto.';
+}
+
+// ---------- reader ----------
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+}
+const docCache = new Map();
+// Reads a File/Blob into an ArrayBuffer (FileReader fallback for older Safari)
+function readBytes(b) {
+  if (b.arrayBuffer) return b.arrayBuffer().catch(() => readBytesFR(b));
+  return readBytesFR(b);
+}
+function readBytesFR(b) {
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsArrayBuffer(b); });
+}  // fileId -> PDFDocumentProxy
+async function getDoc(f) {
+  if (docCache.has(f.id)) return docCache.get(f.id);
+  let buf;
+  if (f.data) buf = f.data;
+  else if (f.blob) {
+    try { buf = await readBytes(f.blob); }
+    catch { throw new Error('il file salvato non è più leggibile: eliminalo e aggiungilo di nuovo'); }
+  } else throw new Error('file mancante');
+  const data = new Uint8Array(buf.slice(0));
+  const doc = await pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
+  docCache.set(f.id, doc); return doc;
+}
+
+let seq = [];      // slides: {kind:'page', file, doc, page, pages, songIdx, title, notes} | {kind:'sep', label} | {kind:'missing', title}
+let songIndex = []; // {title, start, missing, notes} or {sep}
+let pos = 0;
+const renderCache = new Map(); // key -> canvas
+let night = LS.get('night', false), hud = LS.get('hud', true);
+let wakeLock = null;
+
+async function buildSeq() {
+  seq = []; songIndex = [];
+  let songNo = 0;
+  for (const r of rows) {
+    if (r.type === 'sep') { songIndex.push({ sep: r.label }); seq.push({ kind: 'sep', label: r.label, next: null }); continue; }
+    songNo++;
+    const f = library.find(x => x.id === r.fileId);
+    const entry = { title: r.raw, notes: r.notes, start: seq.length, missing: !f, no: songNo };
+    songIndex.push(entry);
+    if (!f) { seq.push({ kind: 'missing', title: r.raw, notes: r.notes, entry }); continue; }
+    let doc;
+    try { doc = await getDoc(f); } catch (err) { console.warn(err); seq.push({ kind: 'missing', title: r.raw + ' (PDF illeggibile)', notes: r.notes, entry }); continue; }
+    for (let p = 1; p <= doc.numPages; p++) seq.push({ kind: 'page', file: f, doc, page: p, pages: doc.numPages, title: f.title, entry });
+  }
+  // separator slides announce the next song
+  seq.forEach((s, i) => { if (s.kind === 'sep') { const nx = seq.slice(i + 1).find(x => x.entry); s.next = nx ? nx.entry.title : null; } });
+}
+
+async function startReader() {
+  if (!window.pdfjsLib) { $('startHint').textContent = 'Non riesco a caricare il lettore PDF: controlla la connessione e ricarica la pagina.'; return; }
+  const rd = $('reader'); rd.hidden = false; document.body.style.overflow = 'hidden';
+  rd.classList.toggle('night', night); rd.classList.toggle('nohud', !hud);
+  $('nightBtn').classList.toggle('on', night); $('hudBtn').classList.toggle('on', hud);
+  $('loading').hidden = false; $('stage').innerHTML = '';
+  enterFullscreen();
+  requestWake();
+  await buildSeq();
+  $('loading').hidden = true;
+  renderCache.clear();
+  pos = Math.min(LS.get('pos', 0), Math.max(0, seq.length - 1));
+  if (LS.get('posKey', '') !== seqKey()) pos = 0;
+  show();
+}
+function seqKey() { return rows.map(r => r.type === 'sep' ? '#' : (r.fileId || '-')).join('|'); }
+$('startBtn').onclick = startReader;
+
+function stageSize() { const s = $('stage'); return { w: s.clientWidth, h: s.clientHeight }; }
+async function renderPage(s) {
+  const { w, h } = stageSize();
+  const key = `${s.file.id}:${s.page}:${w}x${h}`;
+  if (renderCache.has(key)) return renderCache.get(key);
+  const pr = (async () => {
+    const page = await s.doc.getPage(s.page);
+    const vp1 = page.getViewport({ scale: 1 });
+    const fit = Math.min(w / vp1.width, h / vp1.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    let scale = fit * dpr;
+    const maxPx = 14e6; if (vp1.width * vp1.height * scale * scale > maxPx) scale = Math.sqrt(maxPx / (vp1.width * vp1.height));
+    const vp = page.getViewport({ scale });
+    const c = document.createElement('canvas');
+    c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    c.style.width = Math.floor(vp1.width * fit) + 'px'; c.style.height = Math.floor(vp1.height * fit) + 'px';
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    return c;
+  })();
+  renderCache.set(key, pr);
+  if (renderCache.size > 10) renderCache.delete(renderCache.keys().next().value);
+  return pr;
+}
+function slideEl(k, big, sub) {
+  const d = document.createElement('div'); d.className = 'slide';
+  d.innerHTML = '<div class="k"></div><span class="big"></span><div class="sub"></div>';
+  d.querySelector('.k').textContent = k; d.querySelector('.big').textContent = big; d.querySelector('.sub').textContent = sub || '';
+  return d;
+}
+let showToken = 0;
+async function show() {
+  const tok = ++showToken;
+  const s = seq[pos]; const stage = $('stage');
+  if (!s) { stage.innerHTML = ''; stage.appendChild(slideEl('', 'Scaletta vuota', '')); return; }
+  LS.set('pos', pos); LS.set('posKey', seqKey());
+  let el;
+  if (s.kind === 'sep') el = slideEl('Prossimo', s.label, s.next ? 'Si parte con: ' + s.next : '');
+  else if (s.kind === 'missing') el = slideEl(`Brano ${s.entry.no} · nessuno spartito`, s.title, s.notes.join(' · '));
+  else el = await renderPage(s);
+  if (tok !== showToken) return;
+  stage.replaceChildren(el);
+  // HUD
+  const songs = songIndex.filter(x => !x.sep).length;
+  const e = s.entry;
+  $('hudL').textContent = e ? `${e.no}/${songs} · ${e.title}${e.notes && e.notes.length ? ' (' + e.notes.join(', ') + ')' : ''}` : (s.label || '');
+  $('hudR').textContent = s.kind === 'page' ? `pag. ${s.page}/${s.pages}` : '';
+  // prerender neighbours
+  for (const d of [1, 2, -1]) { const n = seq[pos + d]; if (n && n.kind === 'page') renderPage(n).catch(() => {}); }
+  if (!$('menu').hidden) renderSongList();
+}
+let lastNav = 0;
+function go(d) {
+  const now = Date.now(); if (now - lastNav < 180) return; lastNav = now;
+  const np = Math.max(0, Math.min(seq.length - 1, pos + d));
+  if (np !== pos) { pos = np; show(); }
+}
+$('stage').addEventListener('pointerup', (e) => {
+  if (!$('menu').hidden) { $('menu').hidden = true; return; }
+  const x = e.clientX / window.innerWidth;
+  go(x < 0.4 ? -1 : 1);
+});
+$('stage').addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', (e) => {
+  if ($('reader').hidden) return;
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1); }
+  else if (e.key === 'Escape') { if (!$('menu').hidden) $('menu').hidden = true; }
+});
+$('menuBtn').onclick = (e) => { e.stopPropagation(); $('menu').hidden = !$('menu').hidden; if (!$('menu').hidden) renderSongList(); };
+$('closeMenu').onclick = () => { $('menu').hidden = true; };
+function renderSongList() {
+  const box = $('songList'); box.innerHTML = '';
+  const cur = seq[pos] && seq[pos].entry;
+  for (const it of songIndex) {
+    if (it.sep) { const d = document.createElement('div'); d.className = 'ssep'; d.textContent = it.sep; box.appendChild(d); continue; }
+    const b = document.createElement('button');
+    b.textContent = `${it.no}. ${it.title}${it.missing ? ' — manca' : ''}`;
+    if (it.missing) b.classList.add('missing');
+    if (it === cur) b.classList.add('cur');
+    b.onclick = () => { pos = it.start; $('menu').hidden = true; show(); };
+    box.appendChild(b);
+  }
+  const c = box.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'center' });
+}
+$('nightBtn').onclick = () => { night = !night; LS.set('night', night); $('reader').classList.toggle('night', night); $('nightBtn').classList.toggle('on', night); };
+$('hudBtn').onclick = () => { hud = !hud; LS.set('hud', hud); $('reader').classList.toggle('nohud', !hud); $('hudBtn').classList.toggle('on', hud); };
+$('fsBtn').onclick = () => { if (document.fullscreenElement || document.webkitFullscreenElement) exitFullscreen(); else enterFullscreen(); };
+$('exitBtn').onclick = () => {
+  $('menu').hidden = true; $('reader').hidden = true; document.body.style.overflow = '';
+  exitFullscreen(); releaseWake();
+};
+function enterFullscreen() {
+  const el = document.documentElement;
+  try {
+    const p = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null;
+    if (p && p.catch) p.catch(() => {});
+  } catch {}
+}
+function exitFullscreen() {
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } catch {}
+}
+async function requestWake() {
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch { wakeLock = null; }
+}
+function releaseWake() { try { wakeLock && wakeLock.release(); } catch {} wakeLock = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('reader').hidden) requestWake(); });
+let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { if (!$('reader').hidden) { renderCache.clear(); show(); } }, 200); });
+
+// ---------- preview overlay ----------
+let pvToken = 0;
+async function openPreview(r, n) {
+  const f = library.find(x => x.id === r.fileId); if (!f) return;
+  const tok = ++pvToken;
+  $('pvK').textContent = `Brano ${n} in scaletta`;
+  const t = $('pvTitle'); t.textContent = r.raw;
+  for (const nt of r.notes) { const c = document.createElement('span'); c.className = 'chip note'; c.textContent = nt; c.style.fontFamily = 'var(--body)'; t.appendChild(c); }
+  $('pvFile').innerHTML = 'File: <b></b>'; $('pvFile').querySelector('b').textContent = f.name;
+  const box = $('pvPages'); box.innerHTML = '<div class="hint">Apro lo spartito…</div>';
+  $('preview').hidden = false; document.body.style.overflow = 'hidden';
+  $('pvClose').focus();
+  if (!window.pdfjsLib) { box.innerHTML = '<div class="hint">Non riesco a caricare il lettore PDF: controlla la connessione e ricarica la pagina.</div>'; return; }
+  try {
+    const doc = await getDoc(f);
+    if (tok !== pvToken) return;
+    box.innerHTML = '';
+    const W = Math.min(box.clientWidth - 28, 860);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      if (tok !== pvToken) return;
+      const v1 = page.getViewport({ scale: 1 });
+      const fit = W / v1.width;
+      const vp = page.getViewport({ scale: fit * dpr });
+      const c = document.createElement('canvas');
+      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      c.style.width = Math.floor(v1.width * fit) + 'px';
+      c.setAttribute('aria-label', `Pagina ${p} di ${doc.numPages}`);
+      box.appendChild(c);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+  } catch (err) {
+    if (tok !== pvToken) return;
+    box.innerHTML = '<div class="hint">Non riesco ad aprire questo PDF. Prova a eliminarlo dalla libreria e ad aggiungerlo di nuovo.<br><small class="err"></small></div>';
+    box.querySelector('.err').textContent = 'Dettaglio: ' + ((err && (err.message || err.name)) || String(err));
+  }
+}
+function closePreview() { pvToken++; $('preview').hidden = true; $('pvPages').innerHTML = ''; if ($('reader').hidden) document.body.style.overflow = ''; }
+$('pvClose').onclick = closePreview;
+$('preview').addEventListener('click', (e) => { if (e.target === $('preview')) closePreview(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('preview').hidden) closePreview(); });
+
+$('setText').addEventListener('input', () => LS.set('text', $('setText').value));
+init();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
