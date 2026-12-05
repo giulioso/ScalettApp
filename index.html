@@ -299,6 +299,9 @@ function tokSim(t, u) {
   if (t === u) return 1;
   let s = sim(t, u);
   if (Math.min(t.length, u.length) >= 3 && (u.startsWith(t) || t.startsWith(u))) s = Math.max(s, 0.85);
+  // same start of word, different ending (beginner / beginning): count it as almost the same word
+  let cp = 0; while (cp < t.length && cp < u.length && t[cp] === u[cp]) cp++;
+  if (cp >= 5 && cp >= 0.7 * Math.min(t.length, u.length)) s = Math.max(s, 0.8);
   return s;
 }
 function cov(a, b) {
@@ -318,7 +321,13 @@ function scoreMatch(qt, ft) {
   let pref = 0;
   if (qc.length >= 5 && fc.length > qc.length) pref = sim(qc, fc.slice(0, qc.length)) * (0.8 + 0.2 * qc.length / fc.length);
   const tok = 0.65 * cov(qt, ft) + 0.35 * cov(ft, qt);
-  return Math.max(whole, pref, tok);
+  // the setlist uses only the first words of the title, maybe shortened («Im beginner» → «I'm beginning to see the light»)
+  let head = 0;
+  if (qt.length >= 2 && qt.length < ft.length) {
+    let t = 0; for (let i = 0; i < qt.length; i++) t += tokSim(qt[i], ft[i]);
+    head = (t / qt.length) * (0.85 + 0.15 * qt.length / ft.length);
+  }
+  return Math.max(whole, pref, tok, head);
 }
 
 // Setlist text → rows

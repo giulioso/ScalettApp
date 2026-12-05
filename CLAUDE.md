@@ -16,7 +16,8 @@ Una pagina web (un solo `index.html`) da usare su iPad:
 3. **Abbinamento fuzzy** titolo ↔ nome file (blocco `/*MATCH-START*/ … /*MATCH-END*/`):
    - `parseFileName` toglie `.pdf`, trasforma `_` in spazi, toglie numeri iniziali, toglie «in SIb/Mib/Do/C…» e le parole di strumento/parte in fondo (insieme `NOISE`: tromba, sax, baritono, chitarra, basso, fiati, voce, copia…; numeri di parte 1–4 solo se sono l'ultima parola). Restituisce `{title, part}`.
    - Normalizzazione: minuscole, niente accenti né apostrofi (she's→shes, tain't→taint), `&`→and, n/e→and.
-   - Punteggio = max(somiglianza dell'intera stringa, prefisso fuzzy, copertura delle parole pesata). Il prefisso serve per «Shes got» → «She's Got Me Hypnotized».
+   - Punteggio = max(somiglianza dell'intera stringa, prefisso fuzzy, copertura delle parole pesata, «prime parole»). Il prefisso serve per «Shes got» → «She's Got Me Hypnotized». «Prime parole» (`head`): le parole della scaletta confrontate una a una con le prime parole del titolo del file, per titoli accorciati come «Im beginner» → «I'm beginning to see the light» (0.81, verde).
+   - `tokSim`: due parole con lo stesso inizio di almeno 5 lettere (≥70% della più corta) valgono 0.8 (beginner/beginning).
    - «Strumento preferito» (campo `pref`): +0.04 ai file che contengono quello strumento.
    - Testato su tutta la scaletta di esempio dell'utente (25 brani, tutti corretti).
 4. **Controlla:** ogni riga ha un menu a tendina (i più simili con la percentuale, poi tutti i file), il pulsante **«Vedi»** (anche toccando il titolo) che apre l'anteprima in sovraimpressione con il titolo della scaletta, le note e il nome del file, e uno stato:
