@@ -48,62 +48,95 @@ html { -webkit-text-size-adjust: 100%; }
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
-.wrap { max-width: 780px; margin: 0 auto; padding-block: 28px 120px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: grid; gap: 22px; }
-h1 { font-family: var(--display); font-weight: 800; font-size: 2.1rem; letter-spacing: -0.02em; margin: 0; line-height: 1.1; text-wrap: balance; }
-.lede { color: var(--muted); margin: 6px 0 0; max-width: 60ch; }
-.version { color: var(--muted); font-size: .8rem; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
-section.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
-.step-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.step-num { font-family: var(--display); font-weight: 800; color: var(--accent); font-size: 1.05rem; }
-h2 { font-family: var(--display); font-weight: 600; font-size: 1.3rem; margin: 0; }
-.step-head .meta { margin-left: auto; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+/* Main page: three compact cards (spartiti → scaletta → controlla) and a sticky start button. */
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 18px 110px;
+  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 14px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 4px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 1.6rem; letter-spacing: -0.02em; margin: 0; line-height: 1.1; }
+.version { color: var(--muted); font-size: .78rem; margin: 0; font-variant-numeric: tabular-nums; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 12px; min-width: 0;
+  box-shadow: 0 1px 2px rgba(20, 25, 40, .05); }
+.card-head { display: flex; align-items: center; gap: 10px; min-height: 44px; flex-wrap: wrap; }
+.num { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
+  background: var(--accent-soft); color: var(--accent); font-family: var(--display); font-weight: 800; font-size: .95rem; }
+.card.done .num { background: var(--ok); color: var(--surface); }
+h2 { font-family: var(--display); font-weight: 700; font-size: 1.2rem; margin: 0; }
+.card-head .meta { color: var(--muted); font-size: .92rem; font-variant-numeric: tabular-nums; }
+.card-head .end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .hint { color: var(--muted); font-size: .9rem; margin: 0; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 button, .btn { font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-  padding: 10px 16px; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+  padding: 10px 16px; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; position: relative; }
 button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible, .btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .big { font-size: 1.15rem; padding: 14px 26px; min-height: 56px; }
-.ghost { background: transparent; }
+.ghost { background: transparent; border-color: transparent; color: var(--accent); }
+.soft { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 .danger { color: var(--bad); }
-button:disabled { opacity: .45; cursor: default; }
+button:disabled { opacity: .35; cursor: default; }
 .btn input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-textarea { width: 100%; box-sizing: border-box; min-height: 220px; font: inherit; font-size: 15px; line-height: 1.45; padding: 12px; border-radius: 10px;
+textarea { width: 100%; box-sizing: border-box; min-height: 180px; font: inherit; font-size: 15px; line-height: 1.45; padding: 12px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; }
 input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 44px; box-sizing: border-box; }
 .notice { padding: 10px 14px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: .92rem; }
-.lib-list { display: grid; gap: 2px; max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
-.lib-item { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; min-width: 0; }
-.lib-item:nth-child(odd) { background: var(--bg); }
+.lib-list { display: grid; max-height: 320px; overflow: auto; border-radius: 12px; background: var(--bg); }
+.lib-item { display: flex; gap: 10px; align-items: center; padding: 4px 6px 4px 12px; min-width: 0; border-bottom: 1px solid var(--line); }
+.lib-item:last-child { border-bottom: 0; }
 .lib-item .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lib-item .p { color: var(--muted); font-size: .85rem; }
-.lib-item button { min-height: 34px; padding: 4px 10px; font-size: .85rem; }
-.empty { text-align: center; padding: 22px 12px; color: var(--muted); border: 1.5px dashed var(--line); border-radius: 10px; }
+.lib-item button { min-height: 40px; padding: 4px 10px; font-size: .9rem; }
+.empty { text-align: center; padding: 18px 12px; color: var(--muted); border: 1.5px dashed var(--line); border-radius: 12px; }
 
-.summary { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip { font-size: .82rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.summary { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: .78rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chip.ok { background: var(--ok-soft); color: var(--ok); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
-.chip.note { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
-.matches { display: grid; gap: 8px; }
-.sep { font-family: var(--display); font-weight: 600; font-size: 1.05rem; padding: 10px 2px 2px; border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; }
-.m { display: grid; grid-template-columns: 44px 1fr; gap: 4px 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); border-left-width: 5px; min-width: 0; }
-.m.ok { border-left-color: var(--ok); }
-.m.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 45%, transparent); }
-.m.dup { border-left-color: var(--dup); background: color-mix(in srgb, var(--dup-soft) 55%, transparent); }
 .chip.dup { background: var(--dup-soft); color: var(--dup); }
-.dupinfo { font-size: .88rem; color: var(--dup); display: grid; gap: 2px; }
-.dupinfo b { font-weight: 600; }
-.m.bad { border-left-color: var(--bad); background: color-mix(in srgb, var(--bad-soft) 45%, transparent); }
-.m .n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; padding-top: 2px; }
-.m .body { display: grid; gap: 6px; min-width: 0; }
-.m .q { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-weight: 600; }
-.m select { font: inherit; width: 100%; min-height: 42px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.chip.note { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+
+/* Check list: one grouped list, one row per song */
+.matches { display: grid; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.matches > .empty { border: 0; border-radius: 0; }
+.sep { font-family: var(--display); font-weight: 700; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+  padding: 10px 12px 6px; background: var(--bg); display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.sep .tools { margin-left: auto; }
+.m { display: grid; grid-template-columns: 30px 1fr auto; gap: 0 10px; align-items: center; padding: 8px 10px 8px 12px; min-width: 0;
+  border-top: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--ok); }
+.sep + .m { border-top-color: transparent; }
+.m.warn { box-shadow: inset 4px 0 0 var(--warn); background: color-mix(in srgb, var(--warn-soft) 40%, transparent); }
+.m.dup { box-shadow: inset 4px 0 0 var(--dup); background: color-mix(in srgb, var(--dup-soft) 45%, transparent); }
+.m.bad { box-shadow: inset 4px 0 0 var(--bad); background: color-mix(in srgb, var(--bad-soft) 40%, transparent); }
+.m.fresh { background: var(--accent-soft); }
+.m .n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; text-align: right; }
+.m .body { display: grid; gap: 0; min-width: 0; }
+.m .q { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-weight: 600; min-width: 0; }
+.m .raw { overflow-wrap: anywhere; }
+.m .raw.link { cursor: pointer; }
+.m .file { position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 30px; font-size: .88rem; color: var(--muted); cursor: pointer; justify-self: start; }
+.m .file .ft { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.m .file .chev { color: var(--accent); font-size: .8rem; }
+/* the real menu sits invisible on top of the text: tapping the text opens it */
+.m .file select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.m.bad .file { color: var(--bad); font-weight: 600; }
+.m .acts { display: flex; gap: 4px; align-items: center; }
+.m .acts button { min-height: 40px; padding: 4px 12px; }
+.m .acts .ico { width: 40px; padding: 0; font-size: .95rem; }
+.edit-only { display: none !important; }
+.editing .edit-only { display: inline-flex !important; }
+.editing .view-only { display: none !important; }
+.ins { display: none; }
+.editing .ins { display: flex; justify-content: center; border-top: 1px dashed var(--line); }
+.ins button { min-height: 30px; padding: 0 14px; font-size: .82rem; font-weight: 600; opacity: .8; }
+.dupinfo { grid-column: 2 / -1; font-size: .84rem; color: var(--dup); display: grid; gap: 1px; padding-top: 4px; }
+.addform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; background: var(--accent-soft); border-top: 1px solid var(--line); }
+.addform input { flex: 1; min-width: 180px; }
+.undo { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--ink); color: var(--surface); font-size: .92rem; }
+.undo button { min-height: 36px; padding: 4px 14px; background: transparent; color: var(--surface); border-color: transparent; text-decoration: underline; }
 .startbar { position: sticky; bottom: 0; padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--bg) 70%, transparent);
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.startbar .hint b { color: var(--warn); }
 
 /* Reader: always a dark stage, independent of theme */
 #reader { position: fixed; inset: 0; z-index: 100; background: #000; color: #f2f2f2; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -129,21 +162,6 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
 #songList button.cur { background: #2b3150; color: #fff; }
 #songList .ssep { color: #8a8f9c; font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; padding: 10px 8px 2px; }
 #songList .missing { color: #ff9b93; }
-.pick { display: flex; gap: 8px; min-width: 0; }
-.pick select { flex: 1; min-width: 0; }
-.pick button { min-height: 42px; padding: 6px 14px; }
-.pick .icon { padding: 6px 12px; }
-.m .side { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.m .side .n { padding-top: 2px; }
-.m .side button { min-height: 40px; width: 42px; padding: 0; justify-content: center; font-size: .9rem; }
-.addform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border: 1.5px dashed var(--accent); border-radius: 10px; background: var(--accent-soft); }
-.addform input { flex: 1; min-width: 180px; }
-.sep .sep-tools { display: flex; gap: 6px; }
-.sep .sep-tools button { min-height: 36px; padding: 2px 10px; font-size: .85rem; font-family: var(--body); }
-.undo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); }
-.undo button { min-height: 38px; padding: 4px 14px; }
-.m.fresh { box-shadow: 0 0 0 3px var(--accent); }
-.m .raw.link { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 #preview { position: fixed; inset: 0; z-index: 90; background: rgba(8, 10, 16, .62); display: flex; justify-content: center;
   padding: calc(14px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
 .pv-panel { width: 100%; max-width: 900px; background: var(--surface); color: var(--ink); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
@@ -164,47 +182,51 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
 <body>
 
 <div class="wrap" id="app">
-  <header>
+  <header class="top">
     <h1>Leggio Scaletta</h1>
-    <p class="lede">Carica gli spartiti, incolla la scaletta, controlla gli abbinamenti e suona: un tocco a destra va avanti, a sinistra torna indietro.</p>
-    <p class="version" id="appVersion">Versione 5 · 5 dicembre 2026</p>
+    <p class="version" id="appVersion">Versione 6 · 5 dicembre 2026</p>
   </header>
 
   <div id="storageWarn" class="notice" hidden></div>
 
-  <section class="step" aria-labelledby="h-lib">
-    <div class="step-head"><span class="step-num">1</span><h2 id="h-lib">Spartiti</h2><span class="meta" id="libCount">0 PDF</span></div>
-    <p class="hint">Tocca «Aggiungi PDF», scegli i file dall'app File (puoi selezionarne molti insieme con «Seleziona»). Restano salvati su questo iPad.</p>
-    <div class="row">
-      <label class="btn primary" for="fileInput">＋ Aggiungi PDF<input id="fileInput" type="file" accept="application/pdf,.pdf" multiple></label>
-      <input type="search" id="libFilter" placeholder="Cerca nella libreria" aria-label="Cerca nella libreria" style="flex:1;min-width:160px">
+  <section class="card" id="libCard" aria-labelledby="h-lib">
+    <div class="card-head">
+      <span class="num">1</span><h2 id="h-lib">Spartiti</h2>
+      <button class="ghost" id="libToggle" aria-expanded="false" hidden><span id="libCount">0 PDF</span> <span id="libArrow">▾</span></button>
+      <span class="end"><label class="btn soft" for="fileInput">＋ Aggiungi PDF<input id="fileInput" type="file" accept="application/pdf,.pdf" multiple></label></span>
     </div>
-    <div id="libList"></div>
-    <div class="row" id="libTools" hidden>
-      <button class="ghost danger" id="clearLib">Svuota libreria</button>
-      <span id="clearConfirm" hidden>Eliminare tutti i PDF? <button class="danger" id="clearYes">Sì, elimina</button> <button class="ghost" id="clearNo">Annulla</button></span>
+    <p class="hint" id="libEmpty">Scegli i PDF dei brani dall'app File (anche molti insieme). Restano salvati su questo iPad.</p>
+    <div id="libBody" hidden style="display:grid;gap:10px">
+      <input type="search" id="libFilter" placeholder="Cerca uno spartito" aria-label="Cerca uno spartito">
+      <div id="libList"></div>
+      <div class="row" id="libTools">
+        <button class="ghost danger" id="clearLib">Svuota libreria</button>
+        <span id="clearConfirm" hidden>Eliminare tutti i PDF? <button class="danger" id="clearYes">Sì, elimina</button> <button class="ghost" id="clearNo">Annulla</button></span>
+      </div>
     </div>
   </section>
 
-  <section class="step" aria-labelledby="h-set">
-    <div class="step-head"><span class="step-num">2</span><h2 id="h-set">Scaletta</h2></div>
-    <p class="hint">Incolla la scaletta così com'è. Numeri, note tra parentesi come «( Baritono )» e righe tipo «2 set» vengono riconosciuti.</p>
-    <textarea id="setText" aria-label="Scaletta" spellcheck="false"></textarea>
-    <div class="row">
-      <label for="pref" class="hint" style="margin:0">Strumento preferito</label>
-      <input type="text" id="pref" placeholder="es. tromba" style="width:160px">
-      <span class="hint">Se lo stesso brano c'è per più strumenti, sceglie questo.</span>
+  <section class="card" id="setCard" aria-labelledby="h-set">
+    <div class="card-head">
+      <span class="num">2</span><h2 id="h-set">Scaletta</h2><span class="meta" id="setMeta"></span>
+      <span class="end"><button class="ghost" id="setToggle" hidden>Modifica testo</button></span>
     </div>
-    <div class="row"><button class="primary" id="matchBtn">Abbina i brani</button></div>
+    <div id="setBody" style="display:grid;gap:10px">
+      <textarea id="setText" aria-label="Scaletta" spellcheck="false" placeholder="Incolla qui la scaletta, così com'è."></textarea>
+      <div class="row">
+        <input type="text" id="pref" placeholder="Il tuo strumento (es. tromba)" aria-label="Il tuo strumento" style="flex:1;min-width:200px">
+        <button class="primary" id="matchBtn">Fatto</button>
+      </div>
+    </div>
   </section>
 
-  <section class="step" aria-labelledby="h-chk">
-    <div class="step-head"><span class="step-num">3</span><h2 id="h-chk">Controlla</h2></div>
-    <div class="summary" id="summary"></div>
-    <p class="hint" id="editHint" hidden>Con ▲ ▼ sposti un brano, con «＋» ne aggiungi uno sotto quella riga, con «Togli» togli una riga che non è un brano.</p>
-    <div class="undo" id="undoBar" hidden><span id="undoText"></span><button id="undoBtn">↶ Annulla</button></div>
-    <div class="matches" id="matches"><div class="empty">Gli abbinamenti appariranno qui dopo aver caricato gli spartiti e premuto «Abbina i brani».</div></div>
-    <div class="row" id="addEndRow" hidden><button class="ghost" id="addEndBtn">＋ Aggiungi un brano in fondo</button></div>
+  <section class="card" id="chkCard" aria-labelledby="h-chk">
+    <div class="card-head">
+      <span class="num">3</span><h2 id="h-chk">Controlla</h2><span class="summary" id="summary"></span>
+      <span class="end"><button class="ghost" id="editBtn" hidden>Modifica</button></span>
+    </div>
+    <div class="undo" id="undoBar" hidden><span id="undoText"></span><button id="undoBtn">Annulla</button></div>
+    <div class="matches" id="matches"><div class="empty">Qui vedrai i brani con il loro spartito.</div></div>
   </section>
 
   <div class="startbar">
@@ -442,7 +464,8 @@ async function init() {
     } catch { showWarn('Non riesco a leggere i PDF salvati. Ricaricali con «Aggiungi PDF».'); }
   }
   renderLib();
-  if (library.length) runMatch();
+  runMatch();
+  if (library.length && hasSongs()) setOpen(false);
 }
 function showWarn(t) { const w = $('storageWarn'); w.textContent = t; w.hidden = false; }
 
@@ -468,10 +491,12 @@ $('fileInput').addEventListener('change', async (e) => {
 
 function renderLib() {
   library.sort((a, b) => a.title.localeCompare(b.title, 'it', { sensitivity: 'base' }));
-  $('libCount').textContent = library.length + (library.length === 1 ? ' PDF' : ' PDF');
-  $('libTools').hidden = !library.length;
+  $('libCount').textContent = library.length + (library.length === 1 ? ' spartito' : ' spartiti');
+  $('libToggle').hidden = !library.length; $('libEmpty').hidden = !!library.length;
+  $('libCard').classList.toggle('done', !!library.length);
+  if (!library.length) libOpen(false);
   const box = $('libList');
-  if (!library.length) { box.innerHTML = '<div class="empty">Nessuno spartito ancora. Aggiungi i PDF dei brani: servono una volta sola.</div>'; return; }
+  if (!library.length) { box.innerHTML = ''; return; }
   const q = norm($('libFilter').value);
   const items = library.filter(f => !q || norm(f.name).includes(q));
   box.innerHTML = '';
@@ -492,6 +517,8 @@ function renderLib() {
   box.appendChild(list);
 }
 $('libFilter').addEventListener('input', renderLib);
+function libOpen(open) { $('libBody').hidden = !open; $('libToggle').setAttribute('aria-expanded', open); $('libArrow').textContent = open ? '▴' : '▾'; }
+$('libToggle').onclick = () => libOpen($('libBody').hidden);
 $('clearLib').onclick = () => { $('clearConfirm').hidden = false; $('clearLib').hidden = true; };
 $('clearNo').onclick = () => { $('clearConfirm').hidden = true; $('clearLib').hidden = false; };
 $('clearYes').onclick = async () => {
@@ -528,8 +555,12 @@ function runMatch() {
   }
   renderMatches();
 }
-$('matchBtn').onclick = runMatch;
+function setOpen(open) { $('setBody').hidden = !open; $('setToggle').hidden = open; }
+function hasSongs() { return rows.some(r => r.type === 'song'); }
+$('matchBtn').onclick = () => { runMatch(); if (hasSongs()) setOpen(false); };
+$('setToggle').onclick = () => { setOpen(true); $('setText').focus(); };
 $('pref').addEventListener('change', runMatch);
+let typeT; $('setText').addEventListener('input', () => { clearTimeout(typeT); typeT = setTimeout(runMatch, 500); });
 
 // ---------- edit the setlist from the check list ----------
 // Every row remembers its line in the pasted text: removing or adding changes that text, then everything is matched again.
@@ -565,24 +596,24 @@ $('undoBtn').onclick = () => {
   $('setText').value = lastText; lastText = null;
   $('undoBar').hidden = true; runMatch();
 };
-// Inline field to type a new song; it appears right below `anchor`.
-function openAddForm(anchor, afterLine, canAbove, aboveLine) {
+// Inline field to type a new song; it appears right below `anchor` and is inserted after text line `afterLine`.
+function openAddForm(anchor, afterLine) {
   document.querySelectorAll('.addform').forEach(x => x.remove());
   const f = document.createElement('div'); f.className = 'addform';
-  f.innerHTML = `<input type="text" placeholder="Titolo del brano da aggiungere" aria-label="Titolo del brano da aggiungere"><button class="primary">Aggiungi sotto</button>${canAbove ? '<button class="above">Aggiungi sopra</button>' : ''}<button class="ghost cancel">Annulla</button>`;
+  f.innerHTML = `<input type="text" placeholder="Titolo del brano" aria-label="Titolo del brano da aggiungere"><button class="primary">Aggiungi</button><button class="ghost cancel">Annulla</button>`;
   const inp = f.querySelector('input');
   f.querySelector('.primary').onclick = () => addRow(afterLine, inp.value);
-  if (canAbove) f.querySelector('.above').onclick = () => addRow(aboveLine - 1, inp.value);
   f.querySelector('.cancel').onclick = () => f.remove();
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addRow(afterLine, inp.value); } });
   anchor.after(f);
   inp.focus();
 }
-$('addEndBtn').onclick = () => {
-  const lines = splitSetLines($('setText').value);
-  let last = lines.length - 1;
-  while (last >= 0 && !lines[last].trim()) last--;
-  openAddForm($('addEndRow'), last, false);
+let editMode = false;
+$('editBtn').onclick = () => {
+  editMode = !editMode;
+  $('matches').classList.toggle('editing', editMode);
+  $('editBtn').textContent = editMode ? 'Fine' : 'Modifica';
+  if (!editMode) document.querySelectorAll('.addform').forEach(x => x.remove());
 };
 
 function status(r) {
@@ -593,41 +624,60 @@ function status(r) {
 }
 function renderMatches() {
   const box = $('matches'); box.innerHTML = '';
+  box.classList.toggle('editing', editMode);
   const songs = rows.filter(r => r.type === 'song');
+  const seps = rows.filter(r => r.type === 'sep').length;
+  $('setMeta').textContent = songs.length ? `${songs.length} ${songs.length === 1 ? 'brano' : 'brani'}${seps ? ' · ' + (seps + 1) + ' set' : ''}` : '';
+  $('setCard').classList.toggle('done', !!songs.length);
   if (!songs.length || !library.length) {
-    box.innerHTML = `<div class="empty">${!library.length ? 'Aggiungi prima gli spartiti (passo 1).' : 'La scaletta è vuota: incollala nel passo 2.'}</div>`;
-    $('summary').innerHTML = ''; $('addEndRow').hidden = true; $('editHint').hidden = true; updateStart(); return;
+    box.innerHTML = `<div class="empty">${!library.length ? 'Aggiungi prima gli spartiti (1).' : 'Incolla la scaletta (2).'}</div>`;
+    $('summary').innerHTML = ''; $('editBtn').hidden = true; $('chkCard').classList.remove('done');
+    if (!songs.length) setOpen(true);
+    updateStart(); return;
   }
-  $('addEndRow').hidden = false; $('editHint').hidden = false;
-  const firstRow = rows[0];
-  let n = 0, setNo = 1;
-  const multiSet = rows.some(r => r.type === 'sep');
-  if (multiSet && rows[0].type !== 'sep') {
-    const h = document.createElement('div'); h.className = 'sep'; h.innerHTML = '<span>1° set</span>'; box.appendChild(h);
+  $('editBtn').hidden = false;
+  // "add here" line, visible only while editing
+  const ins = (afterLine) => {
+    const d = document.createElement('div'); d.className = 'ins';
+    d.innerHTML = '<button class="ghost">＋ Aggiungi qui</button>';
+    d.firstChild.onclick = () => openAddForm(d, afterLine);
+    box.appendChild(d);
+  };
+  let n = 0;
+  if (rows.some(r => r.type === 'sep') && rows[0].type !== 'sep') {
+    const h = document.createElement('div'); h.className = 'sep'; h.textContent = '1° set'; box.appendChild(h);
   }
+  ins(rows[0].line - 1);
   const allSorted = [...library].sort((a, b) => a.title.localeCompare(b.title, 'it', { sensitivity: 'base' }));
   rows.forEach((r, i) => {
     if (r.type === 'sep') {
-      n = 0; setNo++;
       const h = document.createElement('div'); h.className = 'sep';
-      h.innerHTML = '<span></span><span class="sep-tools"><button class="ghost add" aria-label="Aggiungi un brano sotto">＋</button><button class="ghost danger del">Togli</button></span>';
+      h.innerHTML = '<span></span><span class="tools"><button class="ghost danger edit-only" aria-label="Togli questa riga">✕ Togli</button></span>';
       h.firstChild.textContent = r.label;
-      h.querySelector('.add').onclick = () => openAddForm(h, r.line, false);
-      h.querySelector('.del').onclick = () => removeRow(r);
-      box.appendChild(h); return;
+      h.querySelector('button').onclick = () => removeRow(r);
+      box.appendChild(h); ins(r.line); return;
     }
     n++;
     const st = status(r);
     const el = document.createElement('div'); el.className = 'm ' + st;
-    el.innerHTML = `<div class="side"><div class="n">${n}</div><button class="ghost up" aria-label="Sposta su">▲</button><button class="ghost down" aria-label="Sposta giù">▼</button></div><div class="body"><div class="q"><span class="raw"></span></div><div class="pick"><select aria-label="Spartito per il brano ${n}"></select><button class="ghost pv-btn">Vedi</button><button class="ghost icon add" aria-label="Aggiungi un brano sotto">＋</button><button class="ghost danger del" aria-label="Togli questa riga">Togli</button></div></div>`;
+    el.innerHTML = `<div class="n">${n}</div>
+      <div class="body"><div class="q"><span class="raw"></span></div><label class="file"><span class="ft"></span><span class="chev">▾</span><select aria-label="Spartito per il brano ${n}"></select></label></div>
+      <div class="acts">
+        <button class="soft view-only pv-btn">Vedi</button>
+        <button class="ghost ico edit-only up" aria-label="Sposta su">▲</button>
+        <button class="ghost ico edit-only down" aria-label="Sposta giù">▼</button>
+        <button class="ghost ico danger edit-only del" aria-label="Togli questa riga">✕</button>
+      </div>`;
     el.querySelector('.raw').textContent = r.raw;
     const q = el.querySelector('.q');
     for (const nt of r.notes) { const c = document.createElement('span'); c.className = 'chip note'; c.textContent = nt; q.appendChild(c); }
-    const chip = document.createElement('span'); chip.className = 'chip ' + st;
-    chip.textContent = st === 'ok' ? (r.manual ? 'Scelto da te' : 'Sicuro') : st === 'warn' ? 'Da controllare' : st === 'dup' ? `File doppi (${r.rivals.length + 1})` : 'Non trovato';
-    q.appendChild(chip);
+    if (st !== 'ok') {
+      const chip = document.createElement('span'); chip.className = 'chip ' + st;
+      chip.textContent = st === 'warn' ? 'Controlla' : st === 'dup' ? `${r.rivals.length + 1} file simili` : 'Manca lo spartito';
+      q.appendChild(chip);
+    }
     const sel = el.querySelector('select');
-    const none = new Option('— nessuno spartito —', ''); sel.add(none);
+    sel.add(new Option(r.fileId ? '— nessuno spartito —' : 'Scegli lo spartito…', ''));
     const g1 = document.createElement('optgroup'); g1.label = 'Più simili';
     const top = r.ranked.slice(0, 6).filter(x => x.s > 0.3);
     for (const { f, s } of top) g1.appendChild(new Option(`${f.title}${f.part ? ' · ' + f.part : ''}  (${Math.round(Math.min(s, 1) * 100)}%)`, f.id));
@@ -636,6 +686,9 @@ function renderMatches() {
     for (const f of allSorted) g2.appendChild(new Option(`${f.title}${f.part ? ' · ' + f.part : ''}`, f.id));
     sel.appendChild(g2);
     sel.value = r.fileId || '';
+    // the closed menu shows the file without the percentage
+    const cur = library.find(x => x.id === r.fileId);
+    el.querySelector('.ft').textContent = cur ? cur.title + (cur.part ? ' · ' + cur.part : '') : 'Scegli lo spartito…';
     sel.onchange = () => {
       const ov = LS.get('overrides', {});
       const f = library.find(x => x.id === sel.value);
@@ -646,34 +699,33 @@ function renderMatches() {
     };
     if (st === 'dup') {
       const info = document.createElement('div'); info.className = 'dupinfo';
-      const fl = (f) => f.title + (f.part ? ' · ' + f.part : '') + '  (' + f.name + ')';
       const chosen = library.find(x => x.id === r.fileId);
-      info.innerHTML = '<span>Ci sono più file quasi uguali per questo brano. Ho scelto il primo: controlla o scegline un altro dal menu.</span>';
-      for (const f of [chosen, ...r.rivals]) { const d = document.createElement('span'); d.textContent = (f === chosen ? '✓ ' : '• ') + fl(f); if (f === chosen) d.style.fontWeight = '600'; info.appendChild(d); }
-      el.querySelector('.body').appendChild(info);
+      for (const f of [chosen, ...r.rivals]) { const d = document.createElement('span'); d.textContent = (f === chosen ? '✓ ' : '• ') + f.name; if (f === chosen) d.style.fontWeight = '600'; info.appendChild(d); }
+      el.appendChild(info);
     }
+    const num = n;
     const pvb = el.querySelector('.pv-btn');
     pvb.disabled = !r.fileId;
-    const num = n;
     pvb.onclick = () => openPreview(r, num);
-    el.querySelector('.add').onclick = () => openAddForm(el, r.line, r === firstRow, r.line);
+    if (r.fileId) { const raw = el.querySelector('.raw'); raw.classList.add('link'); raw.onclick = () => { if (!editMode) openPreview(r, num); }; }
     el.querySelector('.del').onclick = () => removeRow(r);
     const up = el.querySelector('.up'), down = el.querySelector('.down');
     up.disabled = i === 0; down.disabled = i === rows.length - 1;
     up.onclick = () => moveRow(i, -1);
     down.onclick = () => moveRow(i, 1);
     if (r.line === freshLine) el.classList.add('fresh');
-    if (r.fileId) { const raw = el.querySelector('.raw'); raw.classList.add('link'); raw.onclick = () => openPreview(r, num); }
     box.appendChild(el);
+    ins(r.line);
   });
   const c = { ok: 0, warn: 0, dup: 0, bad: 0 }; songs.forEach(r => c[status(r)]++);
-  $('summary').innerHTML = `<span class="chip note">${songs.length} brani</span>` +
-    (c.ok ? `<span class="chip ok">${c.ok} sicuri</span>` : '') +
+  const allOk = c.ok === songs.length;
+  $('summary').innerHTML = allOk ? `<span class="chip ok">✓ tutti a posto</span>` :
     (c.warn ? `<span class="chip warn">${c.warn} da controllare</span>` : '') +
-    (c.dup ? `<span class="chip dup">${c.dup} con file doppi</span>` : '') +
+    (c.dup ? `<span class="chip dup">${c.dup} con file simili</span>` : '') +
     (c.bad ? `<span class="chip bad">${c.bad} senza spartito</span>` : '');
+  $('chkCard').classList.toggle('done', allOk);
   const fresh = box.querySelector('.m.fresh');
-  if (fresh) { fresh.scrollIntoView({ block: 'nearest' }); setTimeout(() => fresh.classList.remove('fresh'), 2500); }
+  if (fresh) { fresh.scrollIntoView({ block: 'nearest' }); setTimeout(() => fresh.classList.remove('fresh'), 2000); }
   freshLine = -1;
   updateStart();
 }
@@ -681,12 +733,10 @@ function updateStart() {
   const songs = rows.filter(r => r.type === 'song');
   const withFile = songs.filter(r => r.fileId).length;
   $('startBtn').disabled = !withFile;
-  const warn = songs.filter(r => status(r) === 'warn').length;
-  const dup = songs.filter(r => status(r) === 'dup').length;
-  const parts = [];
-  if (warn) parts.push(`${warn} ${warn === 1 ? 'brano' : 'brani'} in giallo`);
-  if (dup) parts.push(`${dup} ${dup === 1 ? 'brano' : 'brani'} in viola (file doppi)`);
-  $('startHint').textContent = !withFile ? '' : parts.length ? `Prima di iniziare controlla: ${parts.join(' e ')}.` : 'Tutto pronto.';
+  const todo = songs.filter(r => status(r) === 'warn' || status(r) === 'dup').length;
+  const miss = songs.length - withFile;
+  $('startHint').innerHTML = !withFile ? '' : todo ? `<b>●</b> ${todo} ${todo === 1 ? 'brano da controllare' : 'brani da controllare'}` :
+    miss ? `Pronto · ${miss} senza spartito` : 'Tutto pronto';
 }
 
 // ---------- reader ----------
@@ -912,7 +962,6 @@ $('pvClose').onclick = closePreview;
 $('preview').addEventListener('click', (e) => { if (e.target === $('preview')) closePreview(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('preview').hidden) closePreview(); });
 
-$('setText').addEventListener('input', () => LS.set('text', $('setText').value));
 init();
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
