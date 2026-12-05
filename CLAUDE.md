@@ -11,6 +11,7 @@ Note di progetto per Claude: riassumono le conversazioni precedenti, così non s
 
 ## Cosa fa l'app
 Una pagina web (un solo `index.html`) da usare su iPad:
+0. **Grafica (versione 6):** tre schede compatte con pallino numerato che diventa verde quando il passo è a posto. Spartiti: una riga «N spartiti ▾» (l'elenco si apre toccandola) + «＋ Aggiungi PDF». Scaletta: dopo «Fatto» il testo si chiude («14 brani · 2 set · Modifica testo»); l'abbinamento si rifà da solo mentre si scrive (500 ms). Controlla: lista unica, una riga per brano (titolo, sotto il file scelto come testo con ▾ e un `<select>` invisibile sopra, a destra «Vedi»); etichetta solo se c'è un problema; ▲ ▼ ✕ e «＋ Aggiungi qui» solo dopo «Modifica» (classe `.editing`, pulsante «Fine»). L'utente ha approvato questa grafica: chiede un'interfaccia compatta, moderna, senza fronzoli e senza spiegazioni lunghe.
 1. **Spartiti:** l'utente aggiunge i PDF dall'app File. Restano salvati sull'iPad (IndexedDB `leggio-scaletta`, store `pdfs`, record `{id, name, size, added, data: ArrayBuffer}`). Si salva un ArrayBuffer e non un Blob perché Safari non riusciva a rileggere i Blob («Non riesco ad aprire questo PDF»). Il codice legge ancora il vecchio campo `blob` per compatibilità.
 2. **Scaletta:** si incolla un testo libero. `parseSetlist` toglie la numerazione («1.», «2)»), mette da parte le note tra parentesi («( Baritono )», «( BIS )») come chip e riconosce i separatori («2 set», «secondo set», «Set 2», «bis», «pausa»…). Gestisce anche due brani sulla stessa riga dopo una «)» (per esempio «…band )13. 5-10-15 hours»).
 3. **Abbinamento fuzzy** titolo ↔ nome file (blocco `/*MATCH-START*/ … /*MATCH-END*/`):
@@ -31,6 +32,12 @@ Una pagina web (un solo `index.html`) da usare su iPad:
    - Tasti (pedali bluetooth): →, ↓, PagGiù, Spazio, Invio = avanti; ←, ↑, PagSu, Backspace = indietro. **Non provato con un pedale vero.** Idea in sospeso, da proporre solo se serve: funzione «Imposta pedale» che impara il tasto.
    - Pulsante «☰ Scaletta» in alto a destra (`#menuBtn`, `top: 10px + safe-area`, opacità .75; l'utente lo vede a sinistra e gli va bene). Il pannello contiene l'elenco dei brani per saltare, «Notte» (colori invertiti), «Info in basso», «Schermo intero» ed «Esci».
    - Wake lock dello schermo; la posizione viene ricordata (`leggio.pos`).
+6. **Note sugli spartiti** (anteprima «Vedi» e concerto): penna (nero/rosso/blu), evidenziatore giallo, **bianchetto** (penna bianca grossa per coprire parti stampate, richiesto dall'utente), testo (con `prompt`), gomma (toglie tratti interi), annulla; 3 grandezze. Cerchio (`.ring`) che mostra la grandezza di bianchetto/gomma/evidenziatore.
+   - Un canvas trasparente sopra ogni pagina (`makeLayer`, wrapper `.pg`). Il PDF non viene mai modificato. Salvate in IndexedDB (versione 2, store `notes`, `{key: nome file + '#' + pagina, items}`), coordinate in frazioni della larghezza della pagina. Le note seguono il nome del file, quindi valgono in tutte le scalette.
+   - Anteprima: la Pencil scrive subito (su `touchstart` con `touchType === 'stylus'` si blocca lo scorrimento), il dito scorre; pulsante «✋ Scrivi col dito».
+   - Concerto (opzione B scelta dall'utente): si scrive solo dopo «✏️ Scrivi» nel menu ☰. Mentre si scrive il tocco non gira pagina; la barra ha ◀ ▶ e «Fine». Lo `#stage` scende sotto la barra (`fitStageToBar`).
+   - Modalità Notte: il filtro che inverte i colori vale anche per le note.
+   - **Non provato con una Pencil vera** (solo mouse in Playwright).
 
 ## Dove sta
 - **Questo repository** (`giulioso/ScalettApp`) è la versione **principale**, pubblicata con GitHub Pages: https://giulioso.github.io/ScalettApp/ (Pages va acceso dall'utente in Settings → Pages; il proxy di Claude non permette l'API di Pages).
