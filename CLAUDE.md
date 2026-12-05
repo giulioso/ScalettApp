@@ -35,7 +35,7 @@ Una pagina web (un solo `index.html`) da usare su iPad:
 ## Dove sta
 - **Questo repository** (`giulioso/ScalettApp`) è la versione **principale**, pubblicata con GitHub Pages: https://giulioso.github.io/ScalettApp/ (Pages va acceso dall'utente in Settings → Pages; il proxy di Claude non permette l'API di Pages).
   - Versione PWA offline: `manifest.webmanifest`, icone, `sw.js` (cache-first). pdf.js 3.11.174 **legacy** è incluso nei file (`pdf.min.js` e `pdf.worker.min.js`, caricato come `<script>`, quindi pdf.js usa il «fake worker» nel thread principale). Usa i font di sistema (Avenir Next), niente Google Fonts.
-  - **A ogni aggiornamento cambiare `VERSIONE` in `sw.js`** (per esempio `leggio-v2`), altrimenti gli iPad continuano a usare la copia vecchia.
+  - **A ogni aggiornamento cambiare `VERSIONE` in `sw.js`** (per esempio `leggio-v2`), altrimenti gli iPad continuano a usare la copia vecchia. **Insieme, aggiornare la scritta `#appVersion` in `index.html`** («Versione N · data», N = numero di `leggio-vN`): l'utente la usa per controllare di avere l'ultima versione. Comunicargli sempre il numero nuovo.
   - Sull'iPad l'app aggiunta alla schermata Home ha una memoria **separata** da Safari: i PDF vanno caricati dall'app.
 - **Vecchia versione Artifact** su claude.ai: https://claude.ai/artifact/D2X5hpZDKXwo2Qh2sF9y4C (stesso codice, ma pdf.js e i font da CDN jsdelivr/Google). Non è più la principale. Se l'utente la usa ancora, le modifiche vanno riportate anche lì (con l'azione `read` dell'Artifact tool, poi republish).
 

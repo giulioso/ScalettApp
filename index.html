@@ -53,6 +53,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--body); font-
   display: grid; gap: 22px; }
 h1 { font-family: var(--display); font-weight: 800; font-size: 2.1rem; letter-spacing: -0.02em; margin: 0; line-height: 1.1; text-wrap: balance; }
 .lede { color: var(--muted); margin: 6px 0 0; max-width: 60ch; }
+.version { color: var(--muted); font-size: .8rem; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
 section.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
 .step-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .step-num { font-family: var(--display); font-weight: 800; color: var(--accent); font-size: 1.05rem; }
@@ -166,6 +167,7 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
   <header>
     <h1>Leggio Scaletta</h1>
     <p class="lede">Carica gli spartiti, incolla la scaletta, controlla gli abbinamenti e suona: un tocco a destra va avanti, a sinistra torna indietro.</p>
+    <p class="version" id="appVersion">Versione 5 · 5 dicembre 2026</p>
   </header>
 
   <div id="storageWarn" class="notice" hidden></div>
