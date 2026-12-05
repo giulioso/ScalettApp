@@ -25,6 +25,7 @@ Una pagina web (un solo `index.html`) da usare su iPad:
    - **viola «File doppi»**: un altro file ha punteggio ≥0.58 e differisce dal migliore di meno di 0.03. Mostra l'elenco dei file con il nome completo. Sparisce con una scelta manuale o con lo strumento preferito;
    - rosso «Non trovato».
    - Le scelte manuali sono salvate in localStorage (`leggio.overrides`, chiave = titolo normalizzato → nome file).
+   - **Modificare la scaletta da qui:** ogni riga ha ▲ ▼ (sposta di un posto, scambiandosi anche con la riga del set), «＋» (campo per aggiungere un brano sotto; sulla prima riga anche «Aggiungi sopra») e «Togli» (con «↶ Annulla»). In fondo c'è «＋ Aggiungi un brano in fondo». Ogni riga ricorda la sua riga di testo (`r.line`, da `splitSetLines`): le modifiche cambiano il testo del passo 2 e poi si rifà l'abbinamento.
 5. **Inizia concerto:** lettore a schermo intero, fondo nero, pdf.js. Tocco a sinistra del 40% = indietro, altrove = avanti (pagina per pagina, attraversando i brani). Ci sono slide per i separatori di set e per i brani senza spartito.
    - Tasti (pedali bluetooth): →, ↓, PagGiù, Spazio, Invio = avanti; ←, ↑, PagSu, Backspace = indietro. **Non provato con un pedale vero.** Idea in sospeso, da proporre solo se serve: funzione «Imposta pedale» che impara il tasto.
    - Pulsante «☰ Scaletta» in alto a destra (`#menuBtn`, `top: 10px + safe-area`, opacità .75; l'utente lo vede a sinistra e gli va bene). Il pannello contiene l'elenco dei brani per saltare, «Notte» (colori invertiti), «Info in basso», «Schermo intero» ed «Esci».

@@ -89,7 +89,7 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
 .chip.note { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
 .matches { display: grid; gap: 8px; }
 .sep { font-family: var(--display); font-weight: 600; font-size: 1.05rem; padding: 10px 2px 2px; border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; }
-.m { display: grid; grid-template-columns: 2.2em 1fr; gap: 4px 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); border-left-width: 5px; min-width: 0; }
+.m { display: grid; grid-template-columns: 44px 1fr; gap: 4px 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); border-left-width: 5px; min-width: 0; }
 .m.ok { border-left-color: var(--ok); }
 .m.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 45%, transparent); }
 .m.dup { border-left-color: var(--dup); background: color-mix(in srgb, var(--dup-soft) 55%, transparent); }
@@ -132,6 +132,9 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
 .pick select { flex: 1; min-width: 0; }
 .pick button { min-height: 42px; padding: 6px 14px; }
 .pick .icon { padding: 6px 12px; }
+.m .side { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.m .side .n { padding-top: 2px; }
+.m .side button { min-height: 40px; width: 42px; padding: 0; justify-content: center; font-size: .9rem; }
 .addform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border: 1.5px dashed var(--accent); border-radius: 10px; background: var(--accent-soft); }
 .addform input { flex: 1; min-width: 180px; }
 .sep .sep-tools { display: flex; gap: 6px; }
@@ -196,7 +199,7 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
   <section class="step" aria-labelledby="h-chk">
     <div class="step-head"><span class="step-num">3</span><h2 id="h-chk">Controlla</h2></div>
     <div class="summary" id="summary"></div>
-    <p class="hint" id="editHint" hidden>Con «＋» aggiungi un brano sotto quella riga, con «Togli» togli una riga che non è un brano.</p>
+    <p class="hint" id="editHint" hidden>Con ▲ ▼ sposti un brano, con «＋» ne aggiungi uno sotto quella riga, con «Togli» togli una riga che non è un brano.</p>
     <div class="undo" id="undoBar" hidden><span id="undoText"></span><button id="undoBtn">↶ Annulla</button></div>
     <div class="matches" id="matches"><div class="empty">Gli abbinamenti appariranno qui dopo aver caricato gli spartiti e premuto «Abbina i brani».</div></div>
     <div class="row" id="addEndRow" hidden><button class="ghost" id="addEndBtn">＋ Aggiungi un brano in fondo</button></div>
@@ -539,6 +542,13 @@ function addRow(afterLine, title) {
   freshLine = afterLine + 1;
   editLines(lines => lines.splice(afterLine + 1, 0, title));
 }
+// Swap a song with the row above/below (a set line too, so a song can move to another set).
+function moveRow(i, d) {
+  const a = rows[i], b = rows[i + d];
+  if (!a || !b) return;
+  freshLine = b.line;
+  editLines(lines => { const t = lines[a.line]; lines[a.line] = lines[b.line]; lines[b.line] = t; });
+}
 $('undoBtn').onclick = () => {
   if (lastText == null) return;
   $('setText').value = lastText; lastText = null;
@@ -598,7 +608,7 @@ function renderMatches() {
     n++;
     const st = status(r);
     const el = document.createElement('div'); el.className = 'm ' + st;
-    el.innerHTML = `<div class="n">${n}</div><div class="body"><div class="q"><span class="raw"></span></div><div class="pick"><select aria-label="Spartito per il brano ${n}"></select><button class="ghost pv-btn">Vedi</button><button class="ghost icon add" aria-label="Aggiungi un brano sotto">＋</button><button class="ghost danger del" aria-label="Togli questa riga">Togli</button></div></div>`;
+    el.innerHTML = `<div class="side"><div class="n">${n}</div><button class="ghost up" aria-label="Sposta su">▲</button><button class="ghost down" aria-label="Sposta giù">▼</button></div><div class="body"><div class="q"><span class="raw"></span></div><div class="pick"><select aria-label="Spartito per il brano ${n}"></select><button class="ghost pv-btn">Vedi</button><button class="ghost icon add" aria-label="Aggiungi un brano sotto">＋</button><button class="ghost danger del" aria-label="Togli questa riga">Togli</button></div></div>`;
     el.querySelector('.raw').textContent = r.raw;
     const q = el.querySelector('.q');
     for (const nt of r.notes) { const c = document.createElement('span'); c.className = 'chip note'; c.textContent = nt; q.appendChild(c); }
@@ -637,6 +647,10 @@ function renderMatches() {
     pvb.onclick = () => openPreview(r, num);
     el.querySelector('.add').onclick = () => openAddForm(el, r.line, r === firstRow, r.line);
     el.querySelector('.del').onclick = () => removeRow(r);
+    const up = el.querySelector('.up'), down = el.querySelector('.down');
+    up.disabled = i === 0; down.disabled = i === rows.length - 1;
+    up.onclick = () => moveRow(i, -1);
+    down.onclick = () => moveRow(i, 1);
     if (r.line === freshLine) el.classList.add('fresh');
     if (r.fileId) { const raw = el.querySelector('.raw'); raw.classList.add('link'); raw.onclick = () => openPreview(r, num); }
     box.appendChild(el);
@@ -648,7 +662,7 @@ function renderMatches() {
     (c.dup ? `<span class="chip dup">${c.dup} con file doppi</span>` : '') +
     (c.bad ? `<span class="chip bad">${c.bad} senza spartito</span>` : '');
   const fresh = box.querySelector('.m.fresh');
-  if (fresh) { fresh.scrollIntoView({ block: 'center' }); setTimeout(() => fresh.classList.remove('fresh'), 2500); }
+  if (fresh) { fresh.scrollIntoView({ block: 'nearest' }); setTimeout(() => fresh.classList.remove('fresh'), 2500); }
   freshLine = -1;
   updateStart();
 }
