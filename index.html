@@ -131,6 +131,14 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
 .pick { display: flex; gap: 8px; min-width: 0; }
 .pick select { flex: 1; min-width: 0; }
 .pick button { min-height: 42px; padding: 6px 14px; }
+.pick .icon { padding: 6px 12px; }
+.addform { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border: 1.5px dashed var(--accent); border-radius: 10px; background: var(--accent-soft); }
+.addform input { flex: 1; min-width: 180px; }
+.sep .sep-tools { display: flex; gap: 6px; }
+.sep .sep-tools button { min-height: 36px; padding: 2px 10px; font-size: .85rem; font-family: var(--body); }
+.undo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); }
+.undo button { min-height: 38px; padding: 4px 14px; }
+.m.fresh { box-shadow: 0 0 0 3px var(--accent); }
 .m .raw.link { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 #preview { position: fixed; inset: 0; z-index: 90; background: rgba(8, 10, 16, .62); display: flex; justify-content: center;
   padding: calc(14px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
@@ -188,7 +196,10 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
   <section class="step" aria-labelledby="h-chk">
     <div class="step-head"><span class="step-num">3</span><h2 id="h-chk">Controlla</h2></div>
     <div class="summary" id="summary"></div>
+    <p class="hint" id="editHint" hidden>Con «＋» aggiungi un brano sotto quella riga, con «Togli» togli una riga che non è un brano.</p>
+    <div class="undo" id="undoBar" hidden><span id="undoText"></span><button id="undoBtn">↶ Annulla</button></div>
     <div class="matches" id="matches"><div class="empty">Gli abbinamenti appariranno qui dopo aver caricato gli spartiti e premuto «Abbina i brani».</div></div>
+    <div class="row" id="addEndRow" hidden><button class="ghost" id="addEndBtn">＋ Aggiungi un brano in fondo</button></div>
   </section>
 
   <div class="startbar">
@@ -309,19 +320,20 @@ function scoreMatch(qt, ft) {
 
 // Setlist text → rows
 const SEP_RE = /^(\d+\s*[°ºª]?\s*(set|tempo|parte)|(primo|secondo|terzo|quarto|first|second|third)\s+(set|tempo)|(set|tempo|parte)\s*\d+|intervallo|pausa|break|bis|encore)\s*:?$/i;
+function splitSetLines(text) { return text.replace(/\)\s*(\d{1,2}\s*[.)]\s)/g, ')\n$1').split(/\r?\n/); }
 function parseSetlist(text) {
-  text = text.replace(/\)\s*(\d{1,2}\s*[.)]\s)/g, ')\n$1');
   const rows = [];
-  for (let line of text.split(/\r?\n/)) {
-    line = line.trim();
+  const lines = splitSetLines(text);
+  for (let li = 0; li < lines.length; li++) {
+    let line = lines[li].trim();
     if (!line) continue;
     const stripped = line.replace(/^\d{1,3}\s*(?:[.)]|-\s)\s*/, '').trim();
     if (!/[a-z0-9]/i.test(stripped)) continue;
-    if (SEP_RE.test(stripped)) { rows.push({ type: 'sep', label: stripped }); continue; }
+    if (SEP_RE.test(stripped)) { rows.push({ type: 'sep', label: stripped, line: li }); continue; }
     const notes = [];
     let title = stripped.replace(/[(\[]([^)\]]*)[)\]]?/g, (_, n) => { if (n.trim()) notes.push(n.trim()); return ' '; }).replace(/\s+/g, ' ').trim();
     if (!title) { title = stripped; }
-    rows.push({ type: 'song', raw: title, notes, toks: tokens(title) });
+    rows.push({ type: 'song', raw: title, notes, toks: tokens(title), line: li });
   }
   return rows;
 }
@@ -475,7 +487,10 @@ $('clearYes').onclick = async () => {
 
 // ---------- matching ----------
 const OK = 0.8, WARN = 0.58;
+let keepUndo = false, freshLine = -1;
 function runMatch() {
+  if (!keepUndo) $('undoBar').hidden = true;
+  keepUndo = false;
   const text = $('setText').value; LS.set('text', text);
   const pref = $('pref').value.trim(); LS.set('pref', pref);
   const overrides = LS.get('overrides', {});
@@ -502,6 +517,53 @@ function runMatch() {
 $('matchBtn').onclick = runMatch;
 $('pref').addEventListener('change', runMatch);
 
+// ---------- edit the setlist from the check list ----------
+// Every row remembers its line in the pasted text: removing or adding changes that text, then everything is matched again.
+function editLines(fn, undoMsg) {
+  const before = $('setText').value;
+  const lines = splitSetLines(before);
+  fn(lines);
+  $('setText').value = lines.join('\n');
+  if (undoMsg) { lastText = before; $('undoText').textContent = undoMsg; $('undoBar').hidden = false; keepUndo = true; }
+  else $('undoBar').hidden = true;
+  runMatch();
+}
+let lastText = null;
+function removeRow(r) {
+  const name = r.type === 'sep' ? r.label : r.raw;
+  editLines(lines => lines.splice(r.line, 1), `Hai tolto «${name}».`);
+}
+function addRow(afterLine, title) {
+  title = title.replace(/\s+/g, ' ').trim();
+  if (!title) return;
+  freshLine = afterLine + 1;
+  editLines(lines => lines.splice(afterLine + 1, 0, title));
+}
+$('undoBtn').onclick = () => {
+  if (lastText == null) return;
+  $('setText').value = lastText; lastText = null;
+  $('undoBar').hidden = true; runMatch();
+};
+// Inline field to type a new song; it appears right below `anchor`.
+function openAddForm(anchor, afterLine, canAbove, aboveLine) {
+  document.querySelectorAll('.addform').forEach(x => x.remove());
+  const f = document.createElement('div'); f.className = 'addform';
+  f.innerHTML = `<input type="text" placeholder="Titolo del brano da aggiungere" aria-label="Titolo del brano da aggiungere"><button class="primary">Aggiungi sotto</button>${canAbove ? '<button class="above">Aggiungi sopra</button>' : ''}<button class="ghost cancel">Annulla</button>`;
+  const inp = f.querySelector('input');
+  f.querySelector('.primary').onclick = () => addRow(afterLine, inp.value);
+  if (canAbove) f.querySelector('.above').onclick = () => addRow(aboveLine - 1, inp.value);
+  f.querySelector('.cancel').onclick = () => f.remove();
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addRow(afterLine, inp.value); } });
+  anchor.after(f);
+  inp.focus();
+}
+$('addEndBtn').onclick = () => {
+  const lines = splitSetLines($('setText').value);
+  let last = lines.length - 1;
+  while (last >= 0 && !lines[last].trim()) last--;
+  openAddForm($('addEndRow'), last, false);
+};
+
 function status(r) {
   if (!r.fileId) return 'bad';
   if (!r.manual && r.rivals && r.rivals.length) return 'dup';
@@ -513,8 +575,10 @@ function renderMatches() {
   const songs = rows.filter(r => r.type === 'song');
   if (!songs.length || !library.length) {
     box.innerHTML = `<div class="empty">${!library.length ? 'Aggiungi prima gli spartiti (passo 1).' : 'La scaletta è vuota: incollala nel passo 2.'}</div>`;
-    $('summary').innerHTML = ''; updateStart(); return;
+    $('summary').innerHTML = ''; $('addEndRow').hidden = true; $('editHint').hidden = true; updateStart(); return;
   }
+  $('addEndRow').hidden = false; $('editHint').hidden = false;
+  const firstRow = rows[0];
   let n = 0, setNo = 1;
   const multiSet = rows.some(r => r.type === 'sep');
   if (multiSet && rows[0].type !== 'sep') {
@@ -524,12 +588,17 @@ function renderMatches() {
   rows.forEach((r, i) => {
     if (r.type === 'sep') {
       n = 0; setNo++;
-      const h = document.createElement('div'); h.className = 'sep'; h.innerHTML = '<span></span>'; h.firstChild.textContent = r.label; box.appendChild(h); return;
+      const h = document.createElement('div'); h.className = 'sep';
+      h.innerHTML = '<span></span><span class="sep-tools"><button class="ghost add" aria-label="Aggiungi un brano sotto">＋</button><button class="ghost danger del">Togli</button></span>';
+      h.firstChild.textContent = r.label;
+      h.querySelector('.add').onclick = () => openAddForm(h, r.line, false);
+      h.querySelector('.del').onclick = () => removeRow(r);
+      box.appendChild(h); return;
     }
     n++;
     const st = status(r);
     const el = document.createElement('div'); el.className = 'm ' + st;
-    el.innerHTML = `<div class="n">${n}</div><div class="body"><div class="q"><span class="raw"></span></div><div class="pick"><select aria-label="Spartito per il brano ${n}"></select><button class="ghost pv-btn">Vedi</button></div></div>`;
+    el.innerHTML = `<div class="n">${n}</div><div class="body"><div class="q"><span class="raw"></span></div><div class="pick"><select aria-label="Spartito per il brano ${n}"></select><button class="ghost pv-btn">Vedi</button><button class="ghost icon add" aria-label="Aggiungi un brano sotto">＋</button><button class="ghost danger del" aria-label="Togli questa riga">Togli</button></div></div>`;
     el.querySelector('.raw').textContent = r.raw;
     const q = el.querySelector('.q');
     for (const nt of r.notes) { const c = document.createElement('span'); c.className = 'chip note'; c.textContent = nt; q.appendChild(c); }
@@ -566,6 +635,9 @@ function renderMatches() {
     pvb.disabled = !r.fileId;
     const num = n;
     pvb.onclick = () => openPreview(r, num);
+    el.querySelector('.add').onclick = () => openAddForm(el, r.line, r === firstRow, r.line);
+    el.querySelector('.del').onclick = () => removeRow(r);
+    if (r.line === freshLine) el.classList.add('fresh');
     if (r.fileId) { const raw = el.querySelector('.raw'); raw.classList.add('link'); raw.onclick = () => openPreview(r, num); }
     box.appendChild(el);
   });
@@ -575,6 +647,9 @@ function renderMatches() {
     (c.warn ? `<span class="chip warn">${c.warn} da controllare</span>` : '') +
     (c.dup ? `<span class="chip dup">${c.dup} con file doppi</span>` : '') +
     (c.bad ? `<span class="chip bad">${c.bad} senza spartito</span>` : '');
+  const fresh = box.querySelector('.m.fresh');
+  if (fresh) { fresh.scrollIntoView({ block: 'center' }); setTimeout(() => fresh.classList.remove('fresh'), 2500); }
+  freshLine = -1;
   updateStart();
 }
 function updateStart() {
