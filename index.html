@@ -215,7 +215,7 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
 <div class="wrap" id="app">
   <header class="top">
     <h1>Leggio Scaletta</h1>
-    <p class="version" id="appVersion">Versione 7 · 5 dicembre 2026</p>
+    <p class="version" id="appVersion">Versione 8 · 8 dicembre 2026</p>
   </header>
 
   <div id="storageWarn" class="notice" hidden></div>
@@ -241,7 +241,7 @@ input[type=text], input[type=search] { font: inherit; padding: 9px 12px; border-
   <section class="card" id="setCard" aria-labelledby="h-set">
     <div class="card-head">
       <span class="num">2</span><h2 id="h-set">Scaletta</h2><span class="meta" id="setMeta"></span>
-      <span class="end"><button class="ghost" id="setToggle" hidden>Modifica testo</button></span>
+      <span class="end"><button class="ghost danger" id="setClear" hidden>Svuota</button><button class="ghost" id="setToggle" hidden>Modifica testo</button></span>
     </div>
     <div id="setBody" style="display:grid;gap:10px">
       <textarea id="setText" aria-label="Scaletta" spellcheck="false" placeholder="Incolla qui la scaletta, così com'è."></textarea>
@@ -615,6 +615,7 @@ $('clearYes').onclick = async () => {
 const OK = 0.8, WARN = 0.58;
 let keepUndo = false, freshLine = -1;
 function runMatch() {
+  clearTimeout(typeT);  // a pending "matching while typing" is done now
   if (!keepUndo) $('undoBar').hidden = true;
   keepUndo = false;
   const text = $('setText').value; LS.set('text', text);
@@ -644,6 +645,11 @@ function setOpen(open) { $('setBody').hidden = !open; $('setToggle').hidden = op
 function hasSongs() { return rows.some(r => r.type === 'song'); }
 $('matchBtn').onclick = () => { runMatch(); if (hasSongs()) setOpen(false); };
 $('setToggle').onclick = () => { setOpen(true); $('setText').focus(); };
+// one tap empties the setlist (with «Annulla»), then the field is ready for the new one
+$('setClear').onclick = () => {
+  editLines(lines => { lines.length = 0; }, 'Hai svuotato la scaletta.');
+  setOpen(true); $('setText').focus();
+};
 $('pref').addEventListener('change', runMatch);
 let typeT; $('setText').addEventListener('input', () => { clearTimeout(typeT); typeT = setTimeout(runMatch, 500); });
 
@@ -714,6 +720,7 @@ function renderMatches() {
   const seps = rows.filter(r => r.type === 'sep').length;
   $('setMeta').textContent = songs.length ? `${songs.length} ${songs.length === 1 ? 'brano' : 'brani'}${seps ? ' · ' + (seps + 1) + ' set' : ''}` : '';
   $('setCard').classList.toggle('done', !!songs.length);
+  $('setClear').hidden = !$('setText').value.trim();
   if (!songs.length || !library.length) {
     box.innerHTML = `<div class="empty">${!library.length ? 'Aggiungi prima gli spartiti (1).' : 'Incolla la scaletta (2).'}</div>`;
     $('summary').innerHTML = ''; $('editBtn').hidden = true; $('chkCard').classList.remove('done');
